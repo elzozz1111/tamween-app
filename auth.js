@@ -1,6 +1,6 @@
 /* auth.js - Google Identity Services sign-in, session, shop-code registration */
 
-const GOOGLE_CLIENT_ID = "PASTE_YOUR_CLIENT_ID_HERE.apps.googleusercontent.com";
+const GOOGLE_CLIENT_ID = "1067892431392-r2099fod05og58850uao5s6397l3qd2f.apps.googleusercontent.com";
 
 const SESSION_KEY = "tamween_session";
 const ACTIVITY_KEY = "tamween_activity";
