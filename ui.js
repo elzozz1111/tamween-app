@@ -1,10 +1,32 @@
-/* ui.js - screen logic: search, punch, undo, auto-refresh */
-
+/* ui.js - navigation, home screen, shared helpers */
 let allNames = [];
-let currentMonth = new Date().getMonth() + 1;
-let currentYear = new Date().getFullYear();
 let isLoading = false;
 let authReady = false;
+let currentScreen = "home";
+
+function cairoParts() {
+  const p = new Intl.DateTimeFormat("en", { timeZone: "Africa/Cairo", year: "numeric", month: "numeric" }).formatToParts(new Date());
+  const o = {};
+  p.forEach(function (x) { o[x.type] = x.value; });
+  return { year: +o.year, month: +o.month };
+}
+let currentMonth = cairoParts().month;
+let currentYear = cairoParts().year;
+
+/* Arabic labels for log actions (shared with dashboard/log screens) */
+const ACTION_AR = {
+  punch: "ضرب", undo: "تراجع", add: "إضافة", edit: "تعديل", archive: "أرشفة",
+  restore: "استرجاع", replace: "استبدال", register: "تسجيل", "role-change": "تغيير دور",
+  disable: "إيقاف", enable: "تفعيل", delete: "حذف", settings: "إعدادات"
+};
+
+const NAV_ITEMS = [
+  { id: "home", label: "الرئيسية", ownerOnly: false, icon: '<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>' },
+  { id: "names", label: "الأسماء", ownerOnly: false, icon: '<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>' },
+  { id: "dash", label: "لوحة التحكم", ownerOnly: true, icon: '<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="20" x2="12" y2="10"/><line x1="18" y1="20" x2="18" y2="4"/><line x1="6" y1="20" x2="6" y2="16"/></svg>' },
+  { id: "users", label: "المستخدمون", ownerOnly: true, icon: '<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>' },
+  { id: "log", label: "السجل", ownerOnly: true, icon: '<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>' }
+];
 
 const searchInput = document.getElementById("searchInput");
 const resultsContainer = document.getElementById("resultsContainer");
@@ -17,20 +39,102 @@ document.addEventListener("DOMContentLoaded", function () {
   document.getElementById("logoutBtn").addEventListener("click", logout);
   document.getElementById("shopCodeSubmit").addEventListener("click", submitShopCode);
   searchInput.addEventListener("input", handleSearch);
-  refreshBtn.addEventListener("click", function () { loadNames(false); });
+  refreshBtn.addEventListener("click", function () { refreshAll(false); });
+  document.getElementById("sideNav").addEventListener("click", navClick);
+  document.getElementById("bottomNav").addEventListener("click", navClick);
+  document.getElementById("modalCancel").addEventListener("click", function () {
+    document.getElementById("modalOverlay").classList.add("hidden");
+    modalCallback = null;
+  });
+  document.getElementById("modalOk").addEventListener("click", function () {
+    document.getElementById("modalOverlay").classList.add("hidden");
+    const cb = modalCallback; modalCallback = null;
+    if (cb) cb();
+  });
   initAuth();
 });
 
-/* called by auth.js after a successful login */
+function navClick(e) {
+  const btn = e.target.closest(".nav-item");
+  if (btn) switchScreen(btn.dataset.screen);
+}
+
+function renderNav() {
+  const isOwner = session.role === "owner";
+  ["sideNav", "bottomNav"].forEach(function (id) {
+    const nav = document.getElementById(id);
+    nav.innerHTML = "";
+    NAV_ITEMS.forEach(function (item) {
+      if (item.ownerOnly && !isOwner) return;
+      const b = document.createElement("button");
+      b.className = "nav-item";
+      b.dataset.screen = item.id;
+      b.innerHTML = item.icon + "<span>" + item.label + "</span>";
+      nav.appendChild(b);
+    });
+  });
+  markActiveNav();
+}
+
+function markActiveNav() {
+  document.querySelectorAll(".nav-item").forEach(function (b) {
+    b.classList.toggle("active", b.dataset.screen === currentScreen);
+  });
+}
+
+function switchScreen(id) {
+  currentScreen = id;
+  ["home", "names", "dash", "users", "log"].forEach(function (s) {
+    document.getElementById("screen-" + s).classList.toggle("hidden", s !== id);
+  });
+  markActiveNav();
+  if (id === "names" && typeof namesScreenOpened === "function") namesScreenOpened();
+  if (id === "dash" && typeof dashScreenOpened === "function") dashScreenOpened();
+  if (id === "users" && typeof usersScreenOpened === "function") usersScreenOpened();
+  if (id === "log" && typeof logScreenOpened === "function") logScreenOpened();
+}
+
+function applyRoleVisibility() {
+  const isOwner = session.role === "owner";
+  document.querySelectorAll(".owner-only").forEach(function (el) {
+    el.classList.toggle("hidden", !isOwner);
+  });
+  renderNav();
+}
+
+let modalCallback = null;
+function confirmDialog(text, onOk, okLabel) {
+  document.getElementById("modalText").textContent = text;
+  document.getElementById("modalOk").textContent = okLabel || "تأكيد";
+  modalCallback = onOk;
+  document.getElementById("modalOverlay").classList.remove("hidden");
+}
+
+function showToast(message, isError) {
+  toast.textContent = message;
+  toast.style.background = isError ? "var(--error)" : "var(--text-primary)";
+  toast.classList.remove("hidden");
+  setTimeout(function () { toast.classList.add("hidden"); }, 3000);
+}
+
+/* Called by auth.js after successful login */
 function onAuthReady() {
   if (authReady) return;
   authReady = true;
+  applyRoleVisibility();
   setupMonthSelector();
-  loadNames(false);
-  setInterval(function () { if (!document.hidden) loadNames(true); }, 120000); // 2 min
+  refreshAll(false);
+  setInterval(function () { if (!document.hidden) refreshAll(true); }, 120000);
   document.addEventListener("visibilitychange", function () {
-    if (!document.hidden) loadNames(true);
+    if (!document.hidden) refreshAll(true);
   });
+  if (typeof namesInit === "function") namesInit();
+}
+
+function refreshAll(silent) {
+  loadNames(silent);
+  if (currentScreen === "dash" && typeof loadDashboard === "function") loadDashboard();
+  if (currentScreen === "names" && typeof namesDataRefreshed === "function") namesDataRefreshed();
 }
 
 function setupMonthSelector() {
@@ -55,9 +159,8 @@ async function loadNames(silent) {
     allNames = res.data;
     checkYearConsistency();
     handleSearch();
-  } else {
-    if (!silent) resultsContainer.innerHTML = '<div class="empty-state" style="color:var(--error)">' + (res.ar || res.error) + "</div>";
-    showToast(res.ar || "فشل تحميل البيانات", true);
+  } else if (!silent) {
+    resultsContainer.innerHTML = '<div class="empty-state" style="color:var(--error)">' + (res.ar || res.error) + "</div>";
   }
 }
 
@@ -93,15 +196,11 @@ function renderResults(results) {
     const card = document.createElement("div");
     card.className = "card";
     card.innerHTML =
-      '<div class="card-header">' +
-        '<div class="card-name"></div>' +
-        '<div class="card-badge"></div>' +
-      "</div>" +
-      '<div class="card-footer">' +
-        '<div class="card-status">الشهر الحالي: ' + (isPunched ? '<span class="status-mark">√ مضروب</span>' : "غير مضروب") + "</div>" +
-        '<div class="action-area">' + renderActionButton(item, isPunched) + "</div>" +
-      "</div>";
-    card.querySelector(".card-name").textContent = item.name;   // safe text (no HTML injection)
+      '<div class="card-header"><div class="card-name"></div><div class="card-badge"></div></div>' +
+      '<div class="card-footer"><div class="card-status">الشهر الحالي: ' +
+      (isPunched ? '<span class="status-mark">√ مضروب</span>' : "غير مضروب") +
+      '</div><div class="action-area">' + renderActionButton(item, isPunched) + "</div></div>";
+    card.querySelector(".card-name").textContent = item.name;
     card.querySelector(".card-badge").textContent = item.sheet;
     resultsContainer.appendChild(card);
   });
@@ -164,11 +263,4 @@ async function handleUndo(btn) {
     showToast(res.ar || "فشل التراجع", true);
   }
   isLoading = false;
-}
-
-function showToast(message, isError) {
-  toast.textContent = message;
-  toast.style.background = isError ? "var(--error)" : "var(--text-primary)";
-  toast.classList.remove("hidden");
-  setTimeout(function () { toast.classList.add("hidden"); }, 3000);
 }
