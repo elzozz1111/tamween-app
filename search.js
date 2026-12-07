@@ -1,10 +1,9 @@
 /* search.js - Arabic normalization + flexible matching */
-
 function normalizeArabic(text) {
   if (!text) return "";
   return String(text)
     .replace(/[\u064B-\u065F\u0670]/g, "")   // diacritics
-    .replace(/[\u0640]/g, "")                // tatweel
+    .replace(/[\u0640]/g, "")                 // tatweel
     .replace(/[أإآ]/g, "ا")
     .replace(/ؤ/g, "و")
     .replace(/ئ/g, "ي")
@@ -14,7 +13,7 @@ function normalizeArabic(text) {
     .trim();
 }
 
-/* Matches hamza/ta-marbuta variants and vowel-less spellings (محمد = محد = مجد) */
+/* Matches hamza/ta-marbuta variants and vowel-less spellings (محمد = محد) */
 function flexibleSearch(query, text) {
   const q = normalizeArabic(query).toLowerCase();
   const t = normalizeArabic(text).toLowerCase();
