@@ -1,7 +1,5 @@
 /* auth.js - Google Identity Services sign-in, session, shop-code registration */
-
 const GOOGLE_CLIENT_ID = "1067892431392-r2099fod05og58850uao5s6397l3qd2f.apps.googleusercontent.com";
-
 const SESSION_KEY = "tamween_session";
 const ACTIVITY_KEY = "tamween_activity";
 const INACTIVITY_LIMIT = 12 * 60 * 60 * 1000; // 12 hours
@@ -31,11 +29,8 @@ function touchActivity() { localStorage.setItem(ACTIVITY_KEY, String(Date.now())
 async function initAuth() {
   await loadGisScript();
   google.accounts.id.initialize({ client_id: GOOGLE_CLIENT_ID, callback: onGoogleCredential });
-
-  // 12h inactivity guard
   const last = parseInt(localStorage.getItem(ACTIVITY_KEY) || "0", 10);
   if (last && Date.now() - last > INACTIVITY_LIMIT) localStorage.removeItem(SESSION_KEY);
-
   const saved = localStorage.getItem(SESSION_KEY);
   if (saved) {
     try { session = JSON.parse(saved); } catch (e) { session = { token: null }; }
@@ -92,7 +87,6 @@ function startSessionKeeper() {
   }, 60 * 1000);
 }
 
-/* ---- Login screen helpers ---- */
 function showLogin(msg) {
   document.getElementById("loginScreen").classList.remove("hidden");
   document.getElementById("appShell").classList.add("hidden");
