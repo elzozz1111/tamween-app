@@ -1,17 +1,30 @@
+/* api.js - single fetch layer to Apps Script (text/plain avoids CORS preflight) */
+
 const API_URL = "https://script.google.com/macros/s/AKfycbz1nwZ_yyZdfjbLjD2meFHXYaWf239qlUk0432fkrNFVzF_wwNOdNHV-tY1B-feUreYDw/exec";
 
-async function apiCall(action, payload = {}) {
-  // Phase 2: Using a dummy email. Phase 3 will add real Google Auth.
-  const body = JSON.stringify({ action, ...payload, userEmail: "test@owner.com" });
+async function apiCall(action, payload) {
+  payload = payload || {};
+  touchActivity();
+  if (!navigator.onLine) return { success: false, error: "OFFLINE", ar: "لا يوجد اتصال بالإنترنت." };
+  const body = JSON.stringify(Object.assign({
+    action: action,
+    idToken: session.token || null,
+    device: (navigator.userAgent || "Web").slice(0, 60)
+  }, payload));
   try {
-    const response = await fetch(API_URL, {
-      method: 'POST',
-      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    const resp = await fetch(API_URL, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
       body: body
     });
-    return await response.json();
-  } catch (error) {
-    console.error("API Error:", error);
-    return { success: false, error: "تعذر الاتصال بالخادم. تأكد من اتصالك بالإنترنت." };
+    const res = await resp.json();
+    if (!res.success && ["INVALID_TOKEN", "NOT_REGISTERED", "DISABLED"].indexOf(res.error) !== -1) {
+      session.token = null;
+      showLogin(res.ar);
+      renderGoogleButton();
+    }
+    return res;
+  } catch (err) {
+    return { success: false, error: "NETWORK", ar: "تعذر الاتصال بالخادم. تأكد من الإنترنت." };
   }
 }
