@@ -4,13 +4,18 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#0F4C3A">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <title>ضرب البطاقات</title>
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="icon" href="icon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="icon.svg">
     <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="styles.css">
 </head>
 <body>
 
-    <!-- Login screen -->
     <div id="loginScreen" class="login-overlay">
         <div class="login-card">
             <div class="login-logo">
@@ -28,7 +33,6 @@
         </div>
     </div>
 
-    <!-- Main app -->
     <div id="appShell" class="hidden">
         <header class="app-header">
             <div class="header-content">
@@ -47,25 +51,145 @@
             </div>
         </header>
 
-        <main class="app-main">
-            <div id="yearWarning" class="warning-banner hidden"></div>
-            <div class="search-container">
-                <div class="search-box">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-                    <input type="text" id="searchInput" placeholder="ابحث بالاسم..." autocomplete="off">
-                </div>
+        <div class="shell-body">
+            <nav id="sideNav" class="side-nav"></nav>
+
+            <main class="app-main">
+                <!-- Home -->
+                <section id="screen-home">
+                    <div id="yearWarning" class="warning-banner hidden"></div>
+                    <div class="search-container">
+                        <div class="search-box">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                            <input type="text" id="searchInput" placeholder="ابحث بالاسم..." autocomplete="off">
+                        </div>
+                    </div>
+                    <div id="resultsContainer" class="results-container">
+                        <div class="empty-state">جاري التحميل...</div>
+                    </div>
+                </section>
+
+                <!-- Names -->
+                <section id="screen-names" class="hidden">
+                    <div class="names-toolbar">
+                        <button id="openSheetBtn" class="btn btn-outline owner-only hidden">فتح ملف الشيت</button>
+                    </div>
+                    <div class="tabs" id="namesTabs">
+                        <button class="tab active" data-tab="add">إضافة اسم</button>
+                        <button class="tab owner-only hidden" data-tab="list">الأسماء</button>
+                        <button class="tab owner-only hidden" data-tab="archive">المحذوفات</button>
+                        <button class="tab owner-only hidden" data-tab="replace">استبدال شيت</button>
+                    </div>
+                    <div id="tab-add" class="tab-panel">
+                        <div class="panel-card">
+                            <label for="addSheetSelect">الشيت</label>
+                            <select id="addSheetSelect" class="field"></select>
+                            <label for="addNameInput">الاسم</label>
+                            <input id="addNameInput" class="field" maxlength="100" placeholder="الاسم كما يُكتب في البطاقة...">
+                            <button id="addNameBtn" class="btn btn-primary">إضافة الاسم</button>
+                            <div id="dupWarning" class="warning-banner hidden"></div>
+                            <div id="dupActions" class="modal-actions hidden">
+                                <button id="dupConfirm" class="btn btn-primary">تأكيد الإضافة رغم التكرار</button>
+                                <button id="dupCancel" class="btn btn-outline">إلغاء</button>
+                            </div>
+                        </div>
+                    </div>
+                    <div id="tab-list" class="tab-panel hidden">
+                        <div class="panel-card">
+                            <select id="listSheetSelect" class="field"></select>
+                            <div id="namesList" class="names-list"></div>
+                        </div>
+                    </div>
+                    <div id="tab-archive" class="tab-panel hidden">
+                        <div class="panel-card"><div id="archiveList" class="names-list"></div></div>
+                    </div>
+                    <div id="tab-replace" class="tab-panel hidden">
+                        <div class="panel-card">
+                            <label for="replaceSheetSelect">الشيت المراد استبداله</label>
+                            <select id="replaceSheetSelect" class="field"></select>
+                            <label for="replaceSourceSelect">المصدر</label>
+                            <select id="replaceSourceSelect" class="field"></select>
+                            <label class="check"><input type="checkbox" id="hideArchiveCheck" checked> إخفاء نسخة الأرشيف</label>
+                            <button id="replaceBtn" class="btn btn-danger">استبدال الشيت</button>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Dashboard -->
+                <section id="screen-dash" class="hidden">
+                    <div id="dashCards" class="metrics"></div>
+                    <h3 class="panel-title">تقدم كل شيت</h3>
+                    <div id="dashSheets"></div>
+                    <h3 class="panel-title">آخر 20 عملية</h3>
+                    <div id="dashRecent" class="list-plain"></div>
+                    <h3 class="panel-title">المتبقي بدون ضرب</h3>
+                    <div class="filters">
+                        <select id="dashRemainSelect" class="field"></select>
+                    </div>
+                    <div id="dashRemainList" class="list-plain"></div>
+                </section>
+
+                <!-- Users -->
+                <section id="screen-users" class="hidden">
+                    <div class="panel-card">
+                        <label for="preAuthEmail">تفويض صاحب محل جديد بالبريد</label>
+                        <div class="inline-row">
+                            <input id="preAuthEmail" class="field" type="email" placeholder="email@example.com" dir="ltr">
+                            <button id="preAuthBtn" class="btn btn-primary">تفويض</button>
+                        </div>
+                        <label for="newCodeInput">تغيير كود المحل</label>
+                        <div class="inline-row">
+                            <input id="newCodeInput" class="field" type="text" maxlength="12" placeholder="الكود الجديد" dir="ltr">
+                            <button id="changeCodeBtn" class="btn btn-outline">تغيير الكود</button>
+                        </div>
+                    </div>
+                    <h3 class="panel-title">الحسابات</h3>
+                    <div class="table-wrap"><table class="data" id="usersTable"></table></div>
+                </section>
+
+                <!-- Log -->
+                <section id="screen-log" class="hidden">
+                    <div class="filters">
+                        <input id="logSearch" class="field" placeholder="بحث بالاسم أو البريد...">
+                        <input id="logDate" class="field" type="date">
+                        <select id="logUser" class="field"></select>
+                        <select id="logAction" class="field"></select>
+                    </div>
+                    <div class="table-wrap"><table class="data" id="logTable"></table></div>
+                </section>
+            </main>
+        </div>
+
+        <nav id="bottomNav" class="bottom-nav"></nav>
+    </div>
+
+    <div id="modalOverlay" class="modal-overlay hidden">
+        <div class="modal-card">
+            <p id="modalText"></p>
+            <div class="modal-actions">
+                <button id="modalOk" class="btn btn-primary">تأكيد</button>
+                <button id="modalCancel" class="btn btn-outline">إلغاء</button>
             </div>
-            <div id="resultsContainer" class="results-container">
-                <div class="empty-state">جاري التحميل...</div>
-            </div>
-        </main>
+        </div>
     </div>
 
     <div id="toast" class="toast hidden"></div>
 
-    <script src="auth.js"></script>
     <script src="api.js"></script>
+    <script src="auth.js"></script>
     <script src="search.js"></script>
     <script src="ui.js"></script>
+    <script src="names.js"></script>
+    <script src="dashboard.js"></script>
+    <script src="users.js"></script>
+    <script src="log.js"></script>
+    <script>
+      // PWA: cache static assets only, never data
+      if ("serviceWorker" in navigator) {
+        window.addEventListener("load", function () {
+          navigator.serviceWorker.register("./sw.js").catch(function () {});
+        });
+      }
+    </script>
 </body>
 </html>
