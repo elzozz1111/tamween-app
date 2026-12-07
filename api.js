@@ -1,6 +1,5 @@
 /* api.js - single fetch layer to Apps Script (text/plain avoids CORS preflight) */
-
-const API_URL = "https://script.google.com/macros/s/AKfycbyebQ3UkWUPpNqbq2zSh1mfcUSUGMgGAcCVdS5gHOy5LfEMFDui_Vw7H1L-bVTPlCO14Q/exec";
+const API_URL = "https://script.google.com/macros/s/AKfycbzDvWnuEq1gtheDsBgQ-LiSH_UFcu-HrHSiz8Tna9WrKzeMgaU2Xubltf6rICKIvEVGnw/exec";
 
 async function apiCall(action, payload) {
   payload = payload || {};
