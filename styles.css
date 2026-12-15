@@ -477,3 +477,15 @@ table.data td,
   color: var(--search-placeholder-foreground);
   opacity: 1;
 }
+
+:root { --text: #000000; }
+[data-theme="light"] { --text: #000000; }
+[data-theme="dark"] { --text: #FFFFFF; }
+body,
+body * {
+  color: var(--text) !important;
+}
+body *::placeholder {
+  color: var(--text) !important;
+  opacity: 1;
+}
