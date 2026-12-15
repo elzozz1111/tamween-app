@@ -264,3 +264,67 @@ async function handleUndo(btn) {
   }
   isLoading = false;
 }
+
+/* Theme mode: system, light, or dark */
+(function initTheme() {
+  const THEME_KEY = "theme";
+  const themeToggle = document.getElementById("themeToggle");
+  const themeSelect = document.getElementById("themeSelect");
+  const systemTheme = window.matchMedia("(prefers-color-scheme: dark)");
+
+  function getSavedTheme() {
+    return localStorage.getItem(THEME_KEY) || "system";
+  }
+
+  function getEffectiveTheme(theme) {
+    if (theme === "system") return systemTheme.matches ? "dark" : "light";
+    return theme;
+  }
+
+  function applyTheme(theme) {
+    const effectiveTheme = getEffectiveTheme(theme);
+    document.documentElement.setAttribute("data-theme", effectiveTheme);
+
+    if (themeSelect) themeSelect.value = theme;
+    if (themeToggle) {
+      themeToggle.textContent = effectiveTheme === "dark" ? "☀️" : "🌙";
+      themeToggle.setAttribute("aria-label", effectiveTheme === "dark" ? "تفعيل الوضع الفاتح" : "تفعيل الوضع الداكن");
+      themeToggle.title = effectiveTheme === "dark" ? "تفعيل الوضع الفاتح" : "تفعيل الوضع الداكن";
+    }
+
+    const themeColor = document.querySelector('meta[name="theme-color"]');
+    if (themeColor) {
+      themeColor.setAttribute("content", effectiveTheme === "dark" ? "#111512" : "#0F4C3A");
+    }
+  }
+
+  function saveTheme(theme) {
+    localStorage.setItem(THEME_KEY, theme);
+    applyTheme(theme);
+  }
+
+  applyTheme(getSavedTheme());
+
+  if (themeSelect) {
+    themeSelect.addEventListener("change", function (e) {
+      saveTheme(e.target.value);
+    });
+  }
+
+  if (themeToggle) {
+    themeToggle.addEventListener("click", function () {
+      const current = getEffectiveTheme(getSavedTheme());
+      saveTheme(current === "dark" ? "light" : "dark");
+    });
+  }
+
+  function handleSystemThemeChange() {
+    if (getSavedTheme() === "system") applyTheme("system");
+  }
+
+  if (systemTheme.addEventListener) {
+    systemTheme.addEventListener("change", handleSystemThemeChange);
+  } else if (systemTheme.addListener) {
+    systemTheme.addListener(handleSystemThemeChange);
+  }
+})();

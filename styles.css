@@ -24,6 +24,21 @@
   --shadow-btn: 0 8px 20px rgba(15,76,58,0.25);
   --shadow-float: 0 10px 30px rgba(0,0,0,0.12);
 }
+
+[data-theme="dark"] {
+  --bg: #111512;
+  --surface: #1C211E;
+  --border: #343A36;
+  --text-primary: #F5F7F6;
+  --text-secondary: #A6ADA9;
+  --text-tertiary: #7E8581;
+  --primary-light: #1F3D31;
+  --primary-soft: #18271F;
+  --warning-bg: #4A391B;
+  --error-bg: #4A2421;
+  --shadow-ios: 0 4px 20px rgba(0,0,0,0.25), 0 1px 4px rgba(0,0,0,0.16);
+  --shadow-float: 0 10px 30px rgba(0,0,0,0.35);
+}
 * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
 html { -webkit-text-size-adjust: 100%; }
 body { font-family: 'Cairo', 'Tajawal', -apple-system, BlinkMacSystemFont, 'SF Pro Display', sans-serif; background: var(--bg); color: var(--text-primary); line-height: 1.5; -webkit-font-smoothing: antialiased; overflow-x: hidden; font-weight: 700; }
@@ -176,3 +191,37 @@ table.data tr:last-child td { border-bottom: none; }
   .tab { flex: 1; text-align: center; padding: 10px 8px; }
   .modal-actions .btn { flex: 1; }
 }
+
+/* Added theme styles */
+[data-theme="dark"] body { background: var(--bg); color: var(--text-primary); }
+[data-theme="dark"] .login-card,
+[data-theme="dark"] .card,
+[data-theme="dark"] .metric,
+[data-theme="dark"] .panel-card,
+[data-theme="dark"] .name-row,
+[data-theme="dark"] .bar-row,
+[data-theme="dark"] .list-plain .li,
+[data-theme="dark"] .table-wrap,
+[data-theme="dark"] .modal-card,
+[data-theme="dark"] .empty-state,
+[data-theme="dark"] .search-box,
+[data-theme="dark"] .bottom-nav,
+[data-theme="dark"] .nav-item.active,
+[data-theme="dark"] .tab.active { background: var(--surface); color: var(--text-primary); }
+[data-theme="dark"] .field,
+[data-theme="dark"] .shopcode-box input,
+[data-theme="dark"] .edit-input,
+[data-theme="dark"] .name-row .serial,
+[data-theme="dark"] .btn-undo,
+[data-theme="dark"] table.data th { background: #242A26; color: var(--text-primary); border-color: var(--border); }
+[data-theme="dark"] .search-box input,
+[data-theme="dark"] .login-card h2,
+[data-theme="dark"] .panel-title,
+[data-theme="dark"] .nav-item,
+[data-theme="dark"] .tab,
+[data-theme="dark"] table.data,
+[data-theme="dark"] .icon-action { color: var(--text-primary); }
+[data-theme="dark"] .tabs { background: #242A26; }
+[data-theme="dark"] table.data th,
+[data-theme="dark"] table.data td { border-bottom-color: var(--border); }
+[data-theme="dark"] .month-select option { background: var(--surface); color: var(--text-primary); }
