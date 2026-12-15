@@ -44,6 +44,7 @@
                         <option value="light">فاتح</option>
                         <option value="dark">داكن</option>
                     </select>
+                    <span id="activeYearLabel" class="year-label"></span>
                     <select id="monthSelector" class="month-select"></select>
                     <button id="refreshBtn" class="icon-btn" title="تحديث">
                         <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
@@ -123,6 +124,16 @@
 
                 <!-- Dashboard -->
                 <section id="screen-dash" class="hidden">
+                    <div class="archive-toolbar">
+                        <button id="openYearArchivesBtn" class="btn btn-outline">أرشيف السنوات السابقة</button>
+                        <button id="saveYearArchiveBtn" class="btn btn-primary">حفظ نسخة محلية للسنة الحالية</button>
+                    </div>
+                    <p class="archive-note">الأرشيف محلي لهذا المتصفح ويشمل بيانات الأسماء والشهور المحمّلة فقط، وليس نسخة كاملة من ملف الشيت. نزّل CSV للاحتفاظ بنسخة خارج المتصفح.</p>
+                    <div id="yearArchivesPanel" class="panel-card hidden">
+                        <h3 class="panel-title">الأرشيف المحلي</h3>
+                        <div id="yearArchivesList" class="year-archives-list"></div>
+                        <div id="yearArchiveViewer" class="hidden"></div>
+                    </div>
                     <div id="dashCards" class="metrics"></div>
                     <h3 class="panel-title">تقدم كل شيت</h3>
                     <div id="dashSheets"></div>

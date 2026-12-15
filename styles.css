@@ -330,12 +330,16 @@ body, body * {
 [data-theme="dark"] .icon-action { background: var(--surface); }
 [data-theme="dark"] .btn-outline { color: var(--primary); }
 [data-theme="dark"] .btn-danger { background: linear-gradient(135deg, #B42318, #8F1510); }
+[data-theme="dark"] .btn-outline { background: #254735; color: #FFFFFF; border-color: #527762; }
+[data-theme="dark"] .icon-action,
+[data-theme="dark"] .btn-undo { background: var(--surface-alt); color: #FFFFFF; }
 [data-theme="dark"] .btn-success,
 [data-theme="dark"] .badge.owner,
 [data-theme="dark"] .badge.active,
 [data-theme="dark"] .card-badge { background: var(--primary-light); color: #B8F2D5; }
 [data-theme="dark"] .badge.cashier { background: var(--surface-alt); color: var(--text-secondary); }
 [data-theme="dark"] .badge.pending { color: var(--warning-text); }
+[data-theme="dark"] .btn-success { background: #24543B; color: #FFFFFF; }
 [data-theme="dark"] .icon-action { border-color: var(--border); }
 [data-theme="dark"] .icon-action:hover { color: var(--primary); border-color: var(--primary); }
 [data-theme="dark"] .tabs { background: var(--surface-alt); }
@@ -408,4 +412,18 @@ button:not(:disabled):active { transform: scale(0.97); }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; }
+}
+
+.year-label { color: #FFFFFF; font-size: 13px; font-weight: 800; white-space: nowrap; }
+.archive-toolbar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
+.archive-note { color: var(--text-secondary); font-size: 13px; margin-bottom: 14px; }
+.year-archives-list { display: flex; flex-direction: column; gap: 8px; }
+.year-archive-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 12px; border-radius: 14px; background: var(--bg); color: var(--text-primary); }
+.year-archive-row .btn { height: 40px; padding: 0 14px; font-size: 13px; }
+[data-theme="dark"] .year-archive-row { background: var(--surface-alt); }
+[data-theme="dark"] .year-label { color: #FFFFFF; }
+@media (max-width: 600px) {
+  .year-label { width: 100%; text-align: center; }
+  .year-archive-row { align-items: stretch; }
+  .year-archive-row .btn { flex: 1; }
 }

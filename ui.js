@@ -36,6 +36,7 @@ const yearWarning = document.getElementById("yearWarning");
 const toast = document.getElementById("toast");
 
 document.addEventListener("DOMContentLoaded", function () {
+  updateActiveYearLabel();
   document.getElementById("logoutBtn").addEventListener("click", logout);
   document.getElementById("shopCodeSubmit").addEventListener("click", submitShopCode);
   searchInput.addEventListener("input", handleSearch);
@@ -158,11 +159,19 @@ async function loadNames(silent) {
   const res = await apiCall("getNames");
   if (res.success) {
     allNames = res.data;
+    updateActiveYearLabel();
     checkYearConsistency();
     handleSearch();
   } else if (!silent) {
     resultsContainer.innerHTML = '<div class="empty-state" style="color:var(--error)">' + (res.ar || res.error) + "</div>";
   }
+}
+
+function updateActiveYearLabel() {
+  const label = document.getElementById("activeYearLabel");
+  if (!label) return;
+  const dataYear = allNames.length && parseInt(allNames[0].year, 10);
+  label.textContent = "السنة الحالية: " + (dataYear || currentYear);
 }
 
 function checkYearConsistency() {
