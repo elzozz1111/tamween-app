@@ -22,9 +22,16 @@ function bindUsersOnce() {
 }
 
 async function loadUsers() {
-  const res = await apiCall("listUsers");
-  if (!res.success) { showToast(res.ar || "فشل تحميل المستخدمين", true); return; }
   const table = document.getElementById("usersTable");
+  const tableWrap = table.closest(".table-wrap");
+  tableWrap.classList.add("is-loading");
+  let res;
+  try {
+    res = await apiCall("listUsers");
+  } finally {
+    tableWrap.classList.remove("is-loading");
+  }
+  if (!res.success) { showToast(res.ar || "فشل تحميل المستخدمين", true); return; }
   let html = "<tr><th>البريد</th><th>الاسم</th><th>الدور</th><th>الحالة</th><th class='hide-sm'>آخر دخول</th><th>إجراءات</th></tr>";
   res.users.forEach(function (u) {
     const isPrimary = u.email === res.primary;

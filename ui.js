@@ -112,7 +112,8 @@ function confirmDialog(text, onOk, okLabel) {
 
 function showToast(message, isError) {
   toast.textContent = message;
-  toast.style.background = isError ? "var(--error)" : "var(--text-primary)";
+  toast.style.background = isError ? "var(--error-solid)" : "var(--toast-success-bg)";
+  toast.style.color = "var(--toast-text)";
   toast.classList.remove("hidden");
   setTimeout(function () { toast.classList.add("hidden"); }, 3000);
 }

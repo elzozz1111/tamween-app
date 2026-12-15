@@ -14,7 +14,15 @@ function bindLogOnce() {
 }
 
 async function loadLog() {
-  const res = await apiCall("getLog");
+  const table = document.getElementById("logTable");
+  const tableWrap = table.closest(".table-wrap");
+  tableWrap.classList.add("is-loading");
+  let res;
+  try {
+    res = await apiCall("getLog");
+  } finally {
+    tableWrap.classList.remove("is-loading");
+  }
   if (!res.success) { showToast(res.ar || "فشل تحميل السجل", true); return; }
   logRows = res.rows;
   const users = {};
@@ -47,7 +55,6 @@ function renderLog() {
     }
     return true;
   }).slice(0, 300);
-  const table = document.getElementById("logTable");
   table.innerHTML = "<tr><th>الوقت</th><th>المستخدم</th><th>العملية</th><th>الاسم</th><th class='hide-sm'>الشيت</th><th class='hide-sm'>الشهر</th></tr>" +
     (rows.map(function (r) {
       return "<tr><td class='hide-sm'>" + r.ts + "</td><td dir='ltr'>" + r.email + "</td><td>" + (ACTION_AR[r.action] || r.action) +

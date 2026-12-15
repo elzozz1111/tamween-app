@@ -100,7 +100,7 @@ function renderGoogleButton() {
       text: "signin_with", locale: "ar", width: 300
     });
   } catch (e) {
-    box.innerHTML = "<p style='color:#c00'>دوس Ctrl+Shift+R لو الزرار مظهرش</p>";
+    box.innerHTML = "<p class='login-hint'>دوس Ctrl+Shift+R لو الزرار مظهرش</p>";
   }
 }
 
