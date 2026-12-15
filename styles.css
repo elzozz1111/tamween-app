@@ -539,6 +539,10 @@ body select option {
 [data-theme="dark"] .app-header .month-select {
   background-color: rgba(255,255,255,0.18);
 }
+[data-theme="light"] .role-badge {
+  background-color: #0F4C3A;
+  color: var(--green-text) !important;
+}
 .app-header h1,
 .app-header .user-chip > span:not(.role-badge),
 .app-header .icon-btn,
@@ -558,6 +562,19 @@ body select option {
 .btn-outline:hover,
 [data-theme="dark"] .role-badge,
 [data-theme="dark"] .btn-outline {
+  color: var(--green-text) !important;
+  font-weight: 700 !important;
+}
+.btn-primary *,
+.btn-success *,
+.card-badge *,
+.badge.owner *,
+.badge.active *,
+.app-header .icon-btn *,
+.login-logo *,
+.nav-item.active svg *,
+.bottom-nav .nav-item.active svg *,
+.btn-outline:hover * {
   color: var(--green-text) !important;
   font-weight: 700 !important;
 }

@@ -137,6 +137,7 @@ function refreshAll(silent) {
   loadNames(silent);
   if (currentScreen === "dash" && typeof loadDashboard === "function") loadDashboard();
   if (currentScreen === "names" && typeof namesDataRefreshed === "function") namesDataRefreshed();
+  if (currentScreen === "log" && typeof loadLog === "function") loadLog();
 }
 
 function setupMonthSelector() {

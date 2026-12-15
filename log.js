@@ -24,7 +24,17 @@ async function loadLog() {
     tableWrap.classList.remove("is-loading");
   }
   if (!res.success) { showToast(res.ar || "فشل تحميل السجل", true); return; }
-  logRows = res.rows;
+  if (!Array.isArray(res.rows)) {
+    showToast("تعذر تحميل سجل العمليات: تنسيق البيانات غير صالح.", true);
+    return;
+  }
+  logRows = res.rows.slice().sort(function (a, b) {
+    const timeA = Date.parse(a.ts);
+    const timeB = Date.parse(b.ts);
+    const sortableA = Number.isFinite(timeA) ? timeA : 0;
+    const sortableB = Number.isFinite(timeB) ? timeB : 0;
+    return sortableB - sortableA;
+  });
   const users = {};
   const acts = {};
   logRows.forEach(function (r) { users[r.email] = 1; acts[r.action] = 1; });
@@ -40,6 +50,7 @@ async function loadLog() {
 }
 
 function renderLog() {
+  const table = document.getElementById("logTable");
   const q = normalizeArabic(document.getElementById("logSearch").value);
   const date = document.getElementById("logDate").value;
   const user = document.getElementById("logUser").value;
@@ -54,10 +65,11 @@ function renderLog() {
       if (ds !== date) return false;
     }
     return true;
-  }).slice(0, 300);
+  }).slice(0, 20);
+  const emptyMessage = logRows.length ? "لا توجد نتائج." : "لا توجد عمليات بعد";
   table.innerHTML = "<tr><th>الوقت</th><th>المستخدم</th><th>العملية</th><th>الاسم</th><th class='hide-sm'>الشيت</th><th class='hide-sm'>الشهر</th></tr>" +
     (rows.map(function (r) {
       return "<tr><td class='hide-sm'>" + r.ts + "</td><td dir='ltr'>" + r.email + "</td><td>" + (ACTION_AR[r.action] || r.action) +
         "</td><td>" + (r.name || "—") + "</td><td class='hide-sm'>" + (r.sheet || "—") + "</td><td class='hide-sm'>" + (r.month || "—") + "</td></tr>";
-    }).join("") || "<tr><td colspan='6' style='text-align:center'>لا توجد نتائج.</td></tr>");
+    }).join("") || "<tr><td colspan='6' style='text-align:center'>" + emptyMessage + "</td></tr>");
 }
