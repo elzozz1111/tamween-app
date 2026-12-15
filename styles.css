@@ -489,3 +489,45 @@ body *::placeholder {
   color: var(--text) !important;
   opacity: 1;
 }
+
+:root {
+  --select-background: #FFFFFF;
+  --option-background: #FFFFFF;
+  --input-placeholder: #666666;
+}
+[data-theme="light"] {
+  --select-background: #FFFFFF;
+  --option-background: #FFFFFF;
+  --input-placeholder: #666666;
+}
+[data-theme="dark"] {
+  --select-background: #1E1E1E;
+  --option-background: #1E1E1E;
+  --input-placeholder: #A6ADA9;
+}
+body select,
+body select option {
+  background-color: var(--select-background);
+}
+[data-theme="light"] body select.field,
+[data-theme="light"] body select.month-select {
+  background-color: var(--select-background);
+}
+[data-theme="dark"] body select.field,
+[data-theme="dark"] body select.month-select {
+  background-color: var(--select-background);
+}
+[data-theme="dark"] body select.field option,
+[data-theme="dark"] body select.month-select option {
+  background-color: var(--option-background);
+}
+[data-theme="light"] body select.field option,
+[data-theme="light"] body select.month-select option {
+  background-color: var(--option-background);
+}
+[data-theme="light"] body input::placeholder {
+  color: var(--input-placeholder) !important;
+}
+[data-theme="dark"] body input::placeholder {
+  color: var(--input-placeholder) !important;
+}
