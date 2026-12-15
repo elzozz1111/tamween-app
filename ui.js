@@ -11,7 +11,7 @@ function cairoParts() {
   return { year: +o.year, month: +o.month };
 }
 let currentMonth = cairoParts().month;
-let currentYear = new Date().getFullYear();
+const currentYear = new Date().getFullYear();
 
 /* Arabic labels for log actions (shared with dashboard/log screens) */
 const ACTION_AR = {
@@ -160,6 +160,7 @@ async function loadNames(silent) {
   const res = await apiCall("getNames");
   if (res.success) {
     allNames = res.data;
+    archiveMismatchedYearLocally();
     updateActiveYearLabel();
     checkYearConsistency();
     handleSearch();
@@ -171,7 +172,36 @@ async function loadNames(silent) {
 function updateActiveYearLabel() {
   const label = document.getElementById("activeYearLabel");
   if (!label) return;
-  label.textContent = "السنة الحالية: " + new Date().getFullYear();
+  label.textContent = "السنة الحالية: " + currentYear;
+}
+
+function archiveMismatchedYearLocally() {
+  if (!allNames.length) return;
+  const dataYears = Array.from(new Set(allNames.map(function (item) {
+    const year = parseInt(item.year, 10);
+    return Number.isInteger(year) ? year : null;
+  }).filter(function (year) { return year !== null; })));
+  if (dataYears.length > 1) {
+    showToast("تعذر حفظ النسخة: البيانات المحمّلة تحتوي على أكثر من سنة.", true);
+    return;
+  }
+  if (dataYears.length !== 1 || dataYears[0] === currentYear) return;
+  if (typeof readYearArchives !== "function") {
+    showToast("تعذر الوصول إلى الأرشيف المحلي. لم يتم تغيير بيانات الملف.", true);
+    return;
+  }
+  try {
+    const archives = readYearArchives();
+    const dataYear = dataYears[0];
+    if (archives.some(function (archive) { return Number(archive.year) === dataYear; })) return;
+    const snapshot = JSON.parse(JSON.stringify(allNames));
+    archives.push({ year: dataYear, createdAt: new Date().toISOString(), data: snapshot });
+    localStorage.setItem(YEAR_ARCHIVES_KEY, JSON.stringify(archives));
+    if (typeof renderYearArchives === "function") renderYearArchives();
+    showToast("تم حفظ نسخة محلية من بيانات سنة " + dataYear + " في الأرشيف.");
+  } catch (error) {
+    showToast(error.message || "تعذر حفظ النسخة المحلية. لم يتم تغيير بيانات الملف.", true);
+  }
 }
 
 function checkYearConsistency() {
