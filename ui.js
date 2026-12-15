@@ -11,7 +11,7 @@ function cairoParts() {
   return { year: +o.year, month: +o.month };
 }
 let currentMonth = cairoParts().month;
-let currentYear = cairoParts().year;
+let currentYear = new Date().getFullYear();
 
 /* Arabic labels for log actions (shared with dashboard/log screens) */
 const ACTION_AR = {
@@ -170,8 +170,7 @@ async function loadNames(silent) {
 function updateActiveYearLabel() {
   const label = document.getElementById("activeYearLabel");
   if (!label) return;
-  const dataYear = allNames.length && parseInt(allNames[0].year, 10);
-  label.textContent = "السنة الحالية: " + (dataYear || currentYear);
+  label.textContent = "السنة الحالية: " + new Date().getFullYear();
 }
 
 function checkYearConsistency() {
