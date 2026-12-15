@@ -99,27 +99,25 @@ function saveYearArchive() {
     showToast("لا توجد بيانات محمّلة لحفظها.", true);
     return;
   }
-  const dataYears = Array.from(new Set(allNames.map(function (item) {
-    const year = parseInt(item.year, 10);
-    return Number.isInteger(year) ? year : null;
-  }).filter(function (year) { return year !== null; })));
-  if (dataYears.length > 1) {
-    showToast("تعذر الحفظ: البيانات المحمّلة تحتوي على أكثر من سنة.", true);
+  const yearData = allNames.filter(function (item) {
+    return parseInt(item.year, 10) === currentYear;
+  });
+  if (!yearData.length) {
+    showToast("لا توجد بيانات محمّلة للسنة الحالية " + currentYear + " لحفظها.", true);
     return;
   }
-  const year = dataYears[0] || currentYear;
   confirmDialog(
-    "سيتم حفظ نسخة محلية من بيانات الأسماء والشهور لسنة " + year +
+    "سيتم حفظ نسخة محلية من بيانات الأسماء والشهور لسنة " + currentYear +
     " في هذا المتصفح فقط. لن يتم إنشاء سنة جديدة أو تعديل ملف الشيت. هل تريد المتابعة؟",
     function () {
       try {
         const archives = readYearArchives();
-        if (archives.some(function (archive) { return Number(archive.year) === year; })) {
+        if (archives.some(function (archive) { return Number(archive.year) === currentYear; })) {
           showToast("يوجد أرشيف محفوظ لهذه السنة بالفعل، ولن يتم استبداله.", true);
           return;
         }
-        const snapshot = JSON.parse(JSON.stringify(allNames));
-        archives.push({ year: year, createdAt: new Date().toISOString(), data: snapshot });
+        const snapshot = JSON.parse(JSON.stringify(yearData));
+        archives.push({ year: currentYear, createdAt: new Date().toISOString(), data: snapshot });
         localStorage.setItem(YEAR_ARCHIVES_KEY, JSON.stringify(archives));
         renderYearArchives();
         showToast("تم حفظ النسخة المحلية. نزّل CSV للاحتفاظ بها خارج المتصفح.");
