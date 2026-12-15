@@ -531,3 +531,33 @@ body select option {
 [data-theme="dark"] body input::placeholder {
   color: var(--input-placeholder) !important;
 }
+
+:root { --green-text: #FFFFFF; }
+[data-theme="light"],
+[data-theme="dark"] { --green-text: #FFFFFF; }
+[data-theme="light"] .app-header .month-select,
+[data-theme="dark"] .app-header .month-select {
+  background-color: rgba(255,255,255,0.18);
+}
+.app-header h1,
+.app-header .user-chip > span:not(.role-badge),
+.app-header .icon-btn,
+.app-header .icon-btn svg,
+.app-header .logout-btn,
+.app-header .month-select,
+.year-label,
+.btn-primary,
+.btn-success,
+.card-badge,
+.badge.owner,
+.badge.active,
+.login-logo,
+.login-logo svg,
+.nav-item.active svg,
+.bottom-nav .nav-item.active svg,
+.btn-outline:hover,
+[data-theme="dark"] .role-badge,
+[data-theme="dark"] .btn-outline {
+  color: var(--green-text) !important;
+  font-weight: 700 !important;
+}
