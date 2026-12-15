@@ -12,7 +12,7 @@
     <link rel="icon" href="icon.svg" type="image/svg+xml">
     <link rel="apple-touch-icon" href="icon.svg">
     <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Tajawal:wght@700;800;900&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="styles.css?v=4">
+    <link rel="stylesheet" href="styles.css?v=5">
 </head>
 <body>
 
@@ -125,6 +125,7 @@
                 <!-- Dashboard -->
                 <section id="screen-dash" class="hidden">
                     <div class="archive-toolbar">
+                        <button id="openArchiveScreenBtn" class="btn btn-primary">عرض الأرشيف</button>
                         <button id="openYearArchivesBtn" class="btn btn-outline">أرشيف السنوات السابقة</button>
                         <button id="saveYearArchiveBtn" class="btn btn-primary">حفظ نسخة محلية للسنة الحالية</button>
                     </div>
@@ -144,6 +145,31 @@
                         <select id="dashRemainSelect" class="field"></select>
                     </div>
                     <div id="dashRemainList" class="list-plain"></div>
+                </section>
+
+                <!-- Read-only yearly archive browser -->
+                <section id="screen-archive" class="hidden">
+                    <h2 class="panel-title archive-page-title">الأرشيف</h2>
+                    <p class="archive-note">اختر سنة لعرض بياناتها للقراءة فقط. لن يتغير العام النشط. تظهر تبويبات الشيت التي تتيحها الخدمة؛ استعراض نسخ Drive يحتاج دعماً من الخادم.</p>
+                    <div id="archiveSourceStatus" class="archive-source-status" aria-live="polite"></div>
+                    <div id="yearArchiveCards" class="archive-card-list"></div>
+                    <div id="yearArchivePageViewer" class="panel-card hidden">
+                        <div class="archive-viewer-header">
+                            <h3 id="archiveSelectedTitle" class="panel-title"></h3>
+                            <div class="archive-toolbar archive-print-hidden">
+                                <button id="archiveExportBtn" class="btn btn-primary" type="button">تصدير CSV (Excel)</button>
+                                <button id="archivePrintBtn" class="btn btn-outline" type="button">طباعة / PDF</button>
+                            </div>
+                        </div>
+                        <div id="archiveViewerStatus" class="archive-viewer-status" aria-live="polite"></div>
+                        <div class="filters archive-print-hidden">
+                            <input id="archiveSearchInput" class="field" type="search" placeholder="ابحث بالاسم داخل الأرشيف..." autocomplete="off">
+                        </div>
+                        <div id="archiveTableEmpty" class="empty-state hidden"></div>
+                        <div id="archiveTableWrap" class="table-wrap archive-table-wrap">
+                            <table id="archivePageTable" class="data"></table>
+                        </div>
+                    </div>
                 </section>
 
                 <!-- Users -->
@@ -199,6 +225,7 @@
     <script src="ui.js"></script>
     <script src="names.js"></script>
     <script src="dashboard.js"></script>
+    <script src="year-archive-page.js"></script>
     <script src="users.js"></script>
     <script src="log.js"></script>
     <script>

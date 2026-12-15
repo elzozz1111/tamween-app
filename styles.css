@@ -428,6 +428,65 @@ button:not(:disabled):active { transform: scale(0.97); }
   .year-archive-row .btn { flex: 1; }
 }
 
+.archive-page-title { margin-top: 0; }
+.archive-source-status,
+.archive-viewer-status { color: var(--text-secondary); font-size: 13px; margin-bottom: 10px; }
+.archive-source-status.is-error,
+.archive-viewer-status.is-error { color: var(--error); }
+.archive-card-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; }
+.archive-entry-card {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 10px;
+  padding: 14px;
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text-primary);
+  box-shadow: var(--shadow-ios);
+}
+.archive-entry-card h3 { font-size: 15px; font-weight: 900; }
+.archive-entry-source { color: var(--text-secondary); font-size: 12px; }
+.archive-entry-card .btn { grid-column: 1 / -1; width: 100%; }
+.archive-viewer-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.archive-viewer-header .panel-title { margin: 0; }
+.archive-viewer-header .archive-toolbar { margin: 0; }
+.archive-table-wrap table { min-width: 1100px; }
+@media (max-width: 600px) {
+  .archive-card-list { grid-template-columns: 1fr; }
+  .archive-viewer-header { align-items: stretch; }
+  .archive-viewer-header .archive-toolbar { width: 100%; }
+  .archive-viewer-header .archive-toolbar .btn { flex: 1; padding-inline: 8px; }
+}
+
+@media print {
+  body.printing-year-archive,
+  body.printing-year-archive * { color: #000 !important; background: #fff !important; box-shadow: none !important; }
+  body.printing-year-archive #loginScreen,
+  body.printing-year-archive .app-header,
+  body.printing-year-archive #sideNav,
+  body.printing-year-archive #bottomNav,
+  body.printing-year-archive #screen-home,
+  body.printing-year-archive #screen-names,
+  body.printing-year-archive #screen-dash,
+  body.printing-year-archive #screen-users,
+  body.printing-year-archive #screen-log,
+  body.printing-year-archive .archive-print-hidden,
+  body.printing-year-archive #yearArchiveCards,
+  body.printing-year-archive .archive-page-title,
+  body.printing-year-archive .archive-page-title + .archive-note,
+  body.printing-year-archive #archiveSourceStatus { display: none !important; }
+  body.printing-year-archive .shell-body,
+  body.printing-year-archive .app-main,
+  body.printing-year-archive #screen-archive,
+  body.printing-year-archive #yearArchivePageViewer { display: block !important; width: 100%; max-width: none; padding: 0; margin: 0; }
+  body.printing-year-archive #archiveTableWrap { overflow: visible; }
+  body.printing-year-archive #archivePageTable { min-width: 0; font-size: 8pt; }
+  body.printing-year-archive #archivePageTable th,
+  body.printing-year-archive #archivePageTable td { padding: 4px; }
+  @page { size: landscape; margin: 10mm; }
+}
+
 :root {
   --sheet-row-background: #FFFFFF;
   --sheet-row-foreground: #111111;

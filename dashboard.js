@@ -12,6 +12,9 @@ function dashScreenOpened() {
 function bindYearArchives() {
   if (yearArchivesBound) return;
   yearArchivesBound = true;
+  document.getElementById("openArchiveScreenBtn").addEventListener("click", function () {
+    switchScreen("archive");
+  });
   document.getElementById("openYearArchivesBtn").addEventListener("click", function () {
     const panel = document.getElementById("yearArchivesPanel");
     panel.classList.toggle("hidden");
