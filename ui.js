@@ -54,6 +54,7 @@ document.addEventListener("DOMContentLoaded", function () {
     if (cb) cb();
   });
   initAuth();
+  setTimeout(function () { if (typeof namesInit === "function") namesInit(); }, 1000);
 });
 
 function navClick(e) {

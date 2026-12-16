@@ -1,8 +1,12 @@
 /* names.js - names management: add / edit / archive / restore / replace */
+let namesInitDone = false;
 let sheetsList = [];
 let sheetsLoaded = false;
 
 function namesInit() {
+  if (namesInitDone) return;
+  if (!document.getElementById("addNameBtn") || !document.getElementById("addNameInput")) return;
+  namesInitDone = true;
   document.getElementById("namesTabs").addEventListener("click", function (e) {
     const tab = e.target.closest(".tab");
     if (!tab) return;
@@ -18,6 +22,7 @@ function namesInit() {
   document.getElementById("addNameInput").addEventListener("keydown", function (e) {
     if (e.key === "Enter") {
       e.preventDefault();
+      e.stopPropagation();
       doAddName(false);
     }
   });
@@ -73,6 +78,7 @@ function doAddName(confirmFlag) {
   const name = input.value.trim();
   if (!name) return;
   const sheet = document.getElementById("addSheetSelect").value;
+  document.getElementById("listSheetSelect").value = sheet;
   const rows = allNames.filter(function (item) { return item.sheet === sheet; });
   const optimisticName = {
     sheet: sheet,
@@ -87,11 +93,13 @@ function doAddName(confirmFlag) {
   renderNamesList();
   input.value = "";
   input.focus();
+  showToast("تمت إضافة الاسم بنجاح");
 
   apiCall("addName", { sheet: sheet, name: name, confirm: !!confirmFlag }).then(function (res) {
     if (res.success) {
-      showToast("تمت إضافة الاسم بنجاح");
-      loadNames(true);
+      if (res.row !== undefined) optimisticName.row = res.row;
+      if (res.serial !== undefined) optimisticName.serial = res.serial;
+      renderNamesList();
     } else {
       const index = allNames.indexOf(optimisticName);
       if (index !== -1) allNames.splice(index, 1);
