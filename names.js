@@ -15,6 +15,12 @@ function namesInit() {
     if (tab.dataset.tab === "list") renderNamesList();
   });
   document.getElementById("addNameBtn").addEventListener("click", function () { doAddName(false); });
+  document.getElementById("addNameInput").addEventListener("keydown", function (e) {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      doAddName(false);
+    }
+  });
   document.getElementById("dupConfirm").addEventListener("click", function () { doAddName(true); });
   document.getElementById("dupCancel").addEventListener("click", hideDupWarning);
   document.getElementById("listSheetSelect").addEventListener("change", renderNamesList);
@@ -62,26 +68,49 @@ function fillReplaceSources() {
   });
 }
 
-async function doAddName(confirmFlag) {
+function doAddName(confirmFlag) {
+  const input = document.getElementById("addNameInput");
+  const name = input.value.trim();
+  if (!name) return;
   const sheet = document.getElementById("addSheetSelect").value;
-  const name = document.getElementById("addNameInput").value;
-  const btn = document.getElementById("addNameBtn");
-  btn.disabled = true; btn.textContent = "جاري الإضافة...";
-  const res = await apiCall("addName", { sheet: sheet, name: name, confirm: !!confirmFlag });
-  btn.disabled = false; btn.textContent = "إضافة الاسم";
-  if (res.success) {
-    hideDupWarning();
-    document.getElementById("addNameInput").value = "";
-    showToast("تمت إضافة الاسم بنجاح");
-    loadNames(true);
-  } else if (res.error === "DUPLICATE_WARNING") {
-    const w = document.getElementById("dupWarning");
-    w.textContent = "⚠️ الاسم موجود بالفعل في: " + res.duplicates.map(function (d) { return d.name + " (شيت " + d.sheet + ")"; }).join("، ");
-    w.classList.remove("hidden");
-    document.getElementById("dupActions").classList.remove("hidden");
-  } else {
-    showToast(res.ar || "فشل الإضافة", true);
-  }
+  const rows = allNames.filter(function (item) { return item.sheet === sheet; });
+  const optimisticName = {
+    sheet: sheet,
+    name: name,
+    row: rows.length ? Math.max.apply(null, rows.map(function (item) { return Number(item.row) || 0; })) + 1 : 1,
+    serial: "",
+    months: Array(12).fill(false),
+    year: currentYear
+  };
+  allNames.push(optimisticName);
+  hideDupWarning();
+  renderNamesList();
+  input.value = "";
+  input.focus();
+
+  apiCall("addName", { sheet: sheet, name: name, confirm: !!confirmFlag }).then(function (res) {
+    if (res.success) {
+      showToast("تمت إضافة الاسم بنجاح");
+      loadNames(true);
+    } else {
+      const index = allNames.indexOf(optimisticName);
+      if (index !== -1) allNames.splice(index, 1);
+      renderNamesList();
+      if (res.error === "DUPLICATE_WARNING") {
+        const w = document.getElementById("dupWarning");
+        w.textContent = "⚠️ الاسم موجود بالفعل في: " + res.duplicates.map(function (d) { return d.name + " (شيت " + d.sheet + ")"; }).join("، ");
+        w.classList.remove("hidden");
+        document.getElementById("dupActions").classList.remove("hidden");
+      } else {
+        showToast(res.ar || "فشل الإضافة", true);
+      }
+    }
+  }).catch(function () {
+    const index = allNames.indexOf(optimisticName);
+    if (index !== -1) allNames.splice(index, 1);
+    renderNamesList();
+    showToast("فشل الإضافة", true);
+  });
 }
 
 function hideDupWarning() {
