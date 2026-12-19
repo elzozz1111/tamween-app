@@ -167,9 +167,11 @@ async function loadNames(silent) {
     updateActiveYearLabel();
     checkYearConsistency();
     handleSearch();
+    return true;
   } else if (!silent) {
     resultsContainer.innerHTML = '<div class="empty-state" style="color:var(--error)">' + (res.ar || res.error) + "</div>";
   }
+  return false;
 }
 
 function updateActiveYearLabel() {

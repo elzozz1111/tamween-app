@@ -12,7 +12,7 @@
     <link rel="icon" href="icon.svg" type="image/svg+xml">
     <link rel="apple-touch-icon" href="icon.svg">
     <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Tajawal:wght@700;800;900&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="styles.css?v=5">
+    <link rel="stylesheet" href="styles.css?v=6">
 </head>
 <body>
 
@@ -103,6 +103,10 @@
                     </div>
                     <div id="tab-list" class="tab-panel hidden">
                         <div class="panel-card">
+                            <div class="names-search">
+                                <input id="namesSearchInput" class="field" type="search" placeholder="ابحث بالاسم..." autocomplete="off">
+                                <button id="clearNamesSearch" class="icon-action" type="button" aria-label="مسح البحث" title="مسح البحث">×</button>
+                            </div>
                             <select id="listSheetSelect" class="field"></select>
                             <div id="namesList" class="names-list"></div>
                         </div>
@@ -215,6 +219,32 @@
                 <button id="modalCancel" class="btn btn-outline">إلغاء</button>
             </div>
         </div>
+    </div>
+
+    <div id="namesEditModal" class="modal-overlay hidden">
+        <form id="namesEditForm" class="modal-card">
+            <h2 class="panel-title">تعديل بيانات الاسم</h2>
+            <label for="namesEditName">الاسم</label>
+            <input id="namesEditName" class="field" maxlength="100" required>
+            <label for="namesEditNotes">ملاحظات</label>
+            <textarea id="namesEditNotes" class="field names-notes-field" rows="3"></textarea>
+            <div class="modal-actions">
+                <button class="btn btn-primary" type="submit">حفظ</button>
+                <button id="namesEditCancel" class="btn btn-outline" type="button">إلغاء</button>
+            </div>
+        </form>
+    </div>
+
+    <div id="namesMoveModal" class="modal-overlay hidden">
+        <form id="namesMoveForm" class="modal-card">
+            <h2 class="panel-title">نقل الاسم إلى شيت آخر</h2>
+            <label for="namesMoveDestination">الشيت الوجهة</label>
+            <select id="namesMoveDestination" class="field" required></select>
+            <div class="modal-actions">
+                <button class="btn btn-primary" type="submit">متابعة</button>
+                <button id="namesMoveCancel" class="btn btn-outline" type="button">إلغاء</button>
+            </div>
+        </form>
     </div>
 
     <div id="toast" class="toast hidden"></div>

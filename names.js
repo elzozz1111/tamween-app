@@ -2,6 +2,8 @@
 let namesInitDone = false;
 let sheetsList = [];
 let sheetsLoaded = false;
+let editingNameItem = null;
+let movingNameItem = null;
 
 function namesInit() {
   if (namesInitDone) return;
@@ -29,6 +31,17 @@ function namesInit() {
   document.getElementById("dupConfirm").addEventListener("click", function () { doAddName(true); });
   document.getElementById("dupCancel").addEventListener("click", hideDupWarning);
   document.getElementById("listSheetSelect").addEventListener("change", renderNamesList);
+  document.getElementById("namesSearchInput").addEventListener("input", renderNamesList);
+  document.getElementById("clearNamesSearch").addEventListener("click", function () {
+    const input = document.getElementById("namesSearchInput");
+    input.value = "";
+    input.focus();
+    renderNamesList();
+  });
+  document.getElementById("namesEditForm").addEventListener("submit", saveEditedName);
+  document.getElementById("namesEditCancel").addEventListener("click", closeNamesEdit);
+  document.getElementById("namesMoveForm").addEventListener("submit", confirmNamesMove);
+  document.getElementById("namesMoveCancel").addEventListener("click", closeNamesMove);
   document.getElementById("openSheetBtn").addEventListener("click", openSheetFile);
   document.getElementById("replaceBtn").addEventListener("click", askReplace);
   document.getElementById("replaceSheetSelect").addEventListener("change", fillReplaceSources);
@@ -129,52 +142,142 @@ function hideDupWarning() {
 function renderNamesList() {
   const box = document.getElementById("namesList");
   const sheet = document.getElementById("listSheetSelect").value;
+  const query = document.getElementById("namesSearchInput").value.trim();
   const rows = allNames.filter(function (n) { return n.sheet === sheet; })
+                       .filter(function (n) { return !query || flexibleSearch(query, n.name); })
                        .sort(function (a, b) { return a.row - b.row; });
-  if (!rows.length) { box.innerHTML = '<div class="empty-state">لا توجد أسماء في هذا الشيت.</div>'; return; }
+  if (!rows.length) {
+    box.innerHTML = '<div class="empty-state">' + (query ? "لا توجد أسماء مطابقة." : "لا توجد أسماء في هذا الشيت.") + "</div>";
+    return;
+  }
   box.innerHTML = "";
   rows.forEach(function (item) {
     const rowEl = document.createElement("div");
     rowEl.className = "name-row";
     rowEl.innerHTML = '<span class="serial"></span><span class="n"></span>' +
       (session.role === "owner"
-        ? '<button class="icon-action edit-btn">تعديل</button><button class="icon-action danger archive-btn">أرشفة</button>' : "");
+        ? '<button class="icon-action edit-btn">تعديل</button><button class="icon-action move-btn">نقل</button><button class="icon-action danger archive-btn">أرشفة</button>' : "");
     rowEl.querySelector(".serial").textContent = item.serial || "";
     rowEl.querySelector(".n").textContent = item.name;
     if (session.role === "owner") {
-      rowEl.querySelector(".edit-btn").addEventListener("click", function () { startEdit(rowEl, item); });
+      rowEl.querySelector(".edit-btn").addEventListener("click", function () { startEdit(item); });
+      rowEl.querySelector(".move-btn").addEventListener("click", function () { startMove(item); });
       rowEl.querySelector(".archive-btn").addEventListener("click", function () { askArchive(item); });
     }
     box.appendChild(rowEl);
   });
 }
 
-function startEdit(rowEl, item) {
-  const nameSpan = rowEl.querySelector(".n");
-  const input = document.createElement("input");
-  input.className = "edit-input";
-  input.value = item.name;
-  input.maxLength = 100;
-  nameSpan.replaceWith(input);
-  const editBtn = rowEl.querySelector(".edit-btn");
-  rowEl.querySelector(".archive-btn").style.display = "none";
-  editBtn.textContent = "حفظ";
-  editBtn.onclick = async function () {
-    const val = input.value;
-    const res = await apiCall("editName", { sheet: item.sheet, row: item.row, name: val });
-    if (res.success) {
-      showToast("تم تعديل الاسم"); loadNames(true);
-    } else if (res.error === "DUPLICATE_WARNING") {
-      confirmDialog("الاسم موجود بالفعل في: " + res.duplicates.map(function (d) { return d.name + " (" + d.sheet + ")"; }).join("، ") + " — هل تريد المتابعة؟",
-        async function () {
-          const r2 = await apiCall("editName", { sheet: item.sheet, row: item.row, name: val, confirm: true });
-          showToast(r2.success ? "تم تعديل الاسم" : (r2.ar || "فشل التعديل"), !r2.success);
-          loadNames(true);
-        });
-    } else {
-      showToast(res.ar || "فشل التعديل", true);
+function startEdit(item) {
+  editingNameItem = item;
+  document.getElementById("namesEditName").value = item.name || "";
+  document.getElementById("namesEditNotes").value = item.notes || item.note || "";
+  document.getElementById("namesEditModal").classList.remove("hidden");
+  document.getElementById("namesEditName").focus();
+}
+
+function closeNamesEdit() {
+  document.getElementById("namesEditModal").classList.add("hidden");
+  editingNameItem = null;
+}
+
+async function saveEditedName(event) {
+  event.preventDefault();
+  if (!editingNameItem) return;
+  const item = editingNameItem;
+  const name = document.getElementById("namesEditName").value.trim();
+  const notes = document.getElementById("namesEditNotes").value.trim();
+  if (!name) {
+    showToast("يرجى إدخال الاسم", true);
+    return;
+  }
+  await submitNameEdit(item, name, notes, false);
+}
+
+async function submitNameEdit(item, name, notes, confirm) {
+  const res = await apiCall("editName", {
+    sheet: item.sheet, row: item.row, name: name, notes: notes, confirm: confirm
+  });
+  if (res.success) {
+    closeNamesEdit();
+    if (await loadNames(true)) {
+      renderNamesList();
+      showToast("تم تعديل الاسم والبيانات");
     }
-  };
+    else showToast("تم التعديل، لكن تعذر تحديث القائمة.", true);
+    return;
+  }
+  if (res.error === "DUPLICATE_WARNING" && !confirm) {
+    confirmDialog("الاسم موجود بالفعل. هل تريد المتابعة؟", function () {
+      submitNameEdit(item, name, notes, true);
+    });
+    return;
+  }
+  showToast(res.ar || "فشل التعديل", true);
+}
+
+function startMove(item) {
+  movingNameItem = item;
+  const destination = document.getElementById("namesMoveDestination");
+  destination.innerHTML = "";
+  sheetsList.forEach(function (sheet) {
+    if (sheet === item.sheet) return;
+    const option = document.createElement("option");
+    option.value = sheet;
+    option.textContent = sheet;
+    destination.appendChild(option);
+  });
+  if (!destination.options.length) {
+    showToast("لا توجد شيتات أخرى للنقل إليها.", true);
+    movingNameItem = null;
+    return;
+  }
+  document.getElementById("namesMoveModal").classList.remove("hidden");
+}
+
+function closeNamesMove() {
+  document.getElementById("namesMoveModal").classList.add("hidden");
+  movingNameItem = null;
+}
+
+function confirmNamesMove(event) {
+  event.preventDefault();
+  if (!movingNameItem) return;
+  const item = movingNameItem;
+  const destination = document.getElementById("namesMoveDestination").value;
+  closeNamesMove();
+  confirmDialog("هل تريد نقل " + item.name + " من " + item.sheet + " إلى " + destination + "؟", function () {
+    submitNamesMove(item, destination, false);
+  });
+}
+
+async function submitNamesMove(item, destination, allowDuplicate) {
+  const personId = item.serial || item.id;
+  if (!personId) {
+    showToast("لا يمكن نقل هذا السجل لعدم وجود رقم مسلسل أو معرّف.", true);
+    return;
+  }
+  const res = await apiCall("movePerson", {
+    sourceSheet: item.sheet,
+    destinationSheet: destination,
+    personId: personId,
+    allowDuplicate: allowDuplicate
+  });
+  if (res.success) {
+    if (await loadNames(true)) {
+      renderNamesList();
+      showToast("تم نقل الاسم بنجاح");
+    }
+    else showToast("تم النقل، لكن تعذر تحديث القائمة.", true);
+    return;
+  }
+  if ((res.error === "DUPLICATE_WARNING" || res.error === "duplicate") && !allowDuplicate) {
+    confirmDialog("يوجد اسم مطابق في الشيت الوجهة. هل تريد النقل رغم التكرار؟", function () {
+      submitNamesMove(item, destination, true);
+    }, "نقل رغم التكرار");
+    return;
+  }
+  showToast(res.ar || "فشل نقل الاسم", true);
 }
 
 function askArchive(item) {

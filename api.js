@@ -17,6 +17,13 @@ async function apiCall(action, payload) {
       body: body
     });
     const res = await resp.json();
+    if (typeof res.ok === "boolean" && typeof res.success === "undefined") {
+      res.success = res.ok;
+    }
+    if (res.error === "duplicate") {
+      res.error = "DUPLICATE_WARNING";
+      res.ar = res.ar || "الاسم موجود بالفعل في الشيت الوجهة.";
+    }
     if (!res.success && ["INVALID_TOKEN", "NOT_REGISTERED", "DISABLED"].indexOf(res.error) !== -1) {
       session.token = null;
       showLogin(res.ar);
