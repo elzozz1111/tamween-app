@@ -154,7 +154,7 @@
                 <!-- Read-only yearly archive browser -->
                 <section id="screen-archive" class="hidden">
                     <h2 class="panel-title archive-page-title">الأرشيف</h2>
-                    <p class="archive-note">اختر سنة لعرض بياناتها للقراءة فقط. لن يتغير العام النشط. تظهر تبويبات الشيت التي تتيحها الخدمة؛ استعراض نسخ Drive يحتاج دعماً من الخادم.</p>
+                    <p class="archive-note">اختر أرشيفاً ثم الشيت لعرض بياناته للقراءة فقط. يظهر كل شيت في جدول مستقل بترتيب صفوفه وعلاماته الأصلية، دون تغيير البيانات.</p>
                     <div id="archiveSourceStatus" class="archive-source-status" aria-live="polite"></div>
                     <div id="yearArchiveCards" class="archive-card-list"></div>
                     <div id="yearArchivePageViewer" class="panel-card hidden">
@@ -167,6 +167,7 @@
                         </div>
                         <div id="archiveViewerStatus" class="archive-viewer-status" aria-live="polite"></div>
                         <div class="filters archive-print-hidden">
+                            <select id="archiveSheetSelect" class="field" aria-label="اختر الشيت"></select>
                             <input id="archiveSearchInput" class="field" type="search" placeholder="ابحث بالاسم داخل الأرشيف..." autocomplete="off">
                         </div>
                         <div id="archiveTableEmpty" class="empty-state hidden"></div>

@@ -3,6 +3,7 @@ let archivePageBound = false;
 let archivePageEntries = [];
 let selectedArchivePageEntry = null;
 let selectedArchivePageData = [];
+let selectedArchiveSheetName = "";
 
 function archiveScreenOpened() {
   bindArchivePage();
@@ -16,6 +17,10 @@ function bindArchivePage() {
     const button = event.target.closest("button[data-archive-index]");
     if (!button) return;
     openArchivePageEntry(archivePageEntries[Number(button.dataset.archiveIndex)]);
+  });
+  document.getElementById("archiveSheetSelect").addEventListener("change", function (event) {
+    selectedArchiveSheetName = event.target.value;
+    renderSelectedArchivePage();
   });
   document.getElementById("archiveSearchInput").addEventListener("input", renderSelectedArchivePage);
   document.getElementById("archiveExportBtn").addEventListener("click", exportSelectedArchivePage);
@@ -124,7 +129,9 @@ async function openArchivePageEntry(entry) {
   if (!entry) return;
   selectedArchivePageEntry = entry;
   selectedArchivePageData = [];
+  selectedArchiveSheetName = "";
   document.getElementById("archiveSelectedTitle").textContent = entry.label;
+  document.getElementById("archiveSheetSelect").innerHTML = "";
   document.getElementById("archiveSearchInput").value = "";
   document.getElementById("archiveViewerStatus").textContent = "";
   document.getElementById("archiveViewerStatus").classList.remove("is-error");
@@ -163,23 +170,51 @@ async function openArchivePageEntry(entry) {
   }
 
   document.getElementById("archiveViewerStatus").textContent = "";
+  populateArchiveSheetSelect();
   renderSelectedArchivePage();
 }
 
-function isArchiveMonthMarked(value) {
-  return value === true || value === 1 || value === "1" ||
-    (typeof value === "string" && /^(true|yes|✓|تم)$/i.test(value.trim()));
+function archiveSheetName(item) {
+  return String(item.sheet || "غير محدد");
+}
+
+function populateArchiveSheetSelect() {
+  const select = document.getElementById("archiveSheetSelect");
+  const sheetNames = [];
+  selectedArchivePageData.forEach(function (item) {
+    const sheet = archiveSheetName(item);
+    if (sheetNames.indexOf(sheet) === -1) sheetNames.push(sheet);
+  });
+  sheetNames.forEach(function (sheet) {
+    const option = document.createElement("option");
+    option.value = sheet;
+    option.textContent = sheet;
+    select.appendChild(option);
+  });
+  selectedArchiveSheetName = sheetNames.indexOf(selectedArchivePageEntry.sheet) !== -1
+    ? selectedArchivePageEntry.sheet
+    : (sheetNames[0] || "");
+  select.value = selectedArchiveSheetName;
+}
+
+function archiveMonthDisplayValue(value) {
+  if (value === true || value === 1 || value === "1") return "✓";
+  if (value === false || value === null || value === undefined || value === "") return "";
+  return String(value);
 }
 
 function renderSelectedArchivePage() {
   if (!selectedArchivePageEntry) return;
   const query = document.getElementById("archiveSearchInput").value.trim().toLocaleLowerCase();
   const rows = selectedArchivePageData.filter(function (item) {
-    return !query || String(item.name || "").toLocaleLowerCase().includes(query);
+    return archiveSheetName(item) === selectedArchiveSheetName &&
+      (!query || String(item.name || "").toLocaleLowerCase().includes(query));
   });
   const table = document.getElementById("archivePageTable");
   const empty = document.getElementById("archiveTableEmpty");
   const wrap = document.getElementById("archiveTableWrap");
+  document.getElementById("archiveSelectedTitle").textContent =
+    selectedArchivePageEntry.label + (selectedArchiveSheetName ? " — " + selectedArchiveSheetName : "");
   table.innerHTML = "";
 
   if (!rows.length) {
@@ -190,9 +225,9 @@ function renderSelectedArchivePage() {
   }
 
   const header = document.createElement("tr");
-  ["الاسم"].concat(Array.from({ length: 12 }, function (_, index) {
+  ["المسلسل", "الاسم"].concat(Array.from({ length: 12 }, function (_, index) {
     return "شهر " + (index + 1);
-  }), ["الإجمالي", "ملاحظات"]).forEach(function (label) {
+  }), ["السنة", "ملاحظات"]).forEach(function (label) {
     const cell = document.createElement("th");
     cell.textContent = label;
     header.appendChild(cell);
@@ -201,13 +236,12 @@ function renderSelectedArchivePage() {
 
   rows.forEach(function (item) {
     const months = Array.isArray(item.months) ? item.months : [];
-    const markedCount = months.slice(0, 12).filter(isArchiveMonthMarked).length;
     const row = document.createElement("tr");
-    const values = [item.name || ""];
+    const values = [item.serial || "", item.name || ""];
     for (let month = 0; month < 12; month++) {
-      values.push(isArchiveMonthMarked(months[month]) ? "✓" : "");
+      values.push(archiveMonthDisplayValue(months[month]));
     }
-    values.push(markedCount, item.notes || item.note || "");
+    values.push(item.year || "", item.notes || item.note || "");
     values.forEach(function (value) {
       const cell = document.createElement("td");
       cell.textContent = value === null || value === undefined ? "" : String(value);
@@ -221,19 +255,21 @@ function renderSelectedArchivePage() {
 }
 
 function exportSelectedArchivePage() {
-  if (!selectedArchivePageEntry || !selectedArchivePageData.length) return;
+  if (!selectedArchivePageEntry || !selectedArchivePageData.length || !selectedArchiveSheetName) return;
   try {
-    const headers = ["الاسم"].concat(Array.from({ length: 12 }, function (_, index) {
+    const headers = ["المسلسل", "الاسم"].concat(Array.from({ length: 12 }, function (_, index) {
       return "شهر " + (index + 1);
-    }), ["الإجمالي", "ملاحظات"]);
+    }), ["السنة", "ملاحظات"]);
     const rows = [headers];
-    selectedArchivePageData.forEach(function (item) {
+    selectedArchivePageData.filter(function (item) {
+      return archiveSheetName(item) === selectedArchiveSheetName;
+    }).forEach(function (item) {
       const months = Array.isArray(item.months) ? item.months : [];
-      const row = [item.name || ""];
+      const row = [item.serial || "", item.name || ""];
       for (let month = 0; month < 12; month++) {
-        row.push(isArchiveMonthMarked(months[month]) ? "✓" : "");
+        row.push(archiveMonthDisplayValue(months[month]));
       }
-      row.push(months.slice(0, 12).filter(isArchiveMonthMarked).length, item.notes || item.note || "");
+      row.push(item.year || "", item.notes || item.note || "");
       rows.push(row);
     });
     const csv = "\uFEFF" + rows.map(function (row) {
@@ -242,7 +278,8 @@ function exportSelectedArchivePage() {
     const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
     const link = document.createElement("a");
     link.href = url;
-    link.download = "tamween-archive-" + (selectedArchivePageEntry.year || "sheet") + ".csv";
+    const sheetFileName = selectedArchiveSheetName.replace(/[\\/:*?"<>|]/g, "-");
+    link.download = "tamween-archive-" + (selectedArchivePageEntry.year || "sheet") + "-" + sheetFileName + ".csv";
     document.body.appendChild(link);
     link.click();
     link.remove();
