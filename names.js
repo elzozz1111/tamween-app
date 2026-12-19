@@ -40,6 +40,7 @@ function namesInit() {
   });
   document.getElementById("namesEditForm").addEventListener("submit", saveEditedName);
   document.getElementById("namesEditCancel").addEventListener("click", closeNamesEdit);
+  document.getElementById("namesEditPasswordToggle").addEventListener("click", toggleNamesEditPassword);
   document.getElementById("namesMoveForm").addEventListener("submit", confirmNamesMove);
   document.getElementById("namesMoveCancel").addEventListener("click", closeNamesMove);
   document.getElementById("openSheetBtn").addEventListener("click", openSheetFile);
@@ -98,6 +99,8 @@ function doAddName(confirmFlag) {
     name: name,
     row: rows.length ? Math.max.apply(null, rows.map(function (item) { return Number(item.row) || 0; })) + 1 : 1,
     serial: "",
+    cardMembers: "",
+    cardPassword: "",
     months: Array(12).fill(false),
     year: currentYear
   };
@@ -159,6 +162,7 @@ function renderNamesList() {
         ? '<button class="icon-action edit-btn">تعديل</button><button class="icon-action move-btn">نقل</button><button class="icon-action danger archive-btn">أرشفة</button>' : "");
     rowEl.querySelector(".serial").textContent = item.serial || "";
     rowEl.querySelector(".n").textContent = item.name;
+    rowEl.appendChild(createCardDataDetails(item, true));
     if (session.role === "owner") {
       rowEl.querySelector(".edit-btn").addEventListener("click", function () { startEdit(item); });
       rowEl.querySelector(".move-btn").addEventListener("click", function () { startMove(item); });
@@ -172,8 +176,26 @@ function startEdit(item) {
   editingNameItem = item;
   document.getElementById("namesEditName").value = item.name || "";
   document.getElementById("namesEditNotes").value = item.notes || item.note || "";
+  document.getElementById("namesEditCardMembers").value = item.cardMembers === null || item.cardMembers === undefined
+    ? ""
+    : item.cardMembers;
+  document.getElementById("namesEditCardPassword").value = item.cardPassword || "";
+  document.getElementById("namesEditCardPassword").type = "password";
+  document.getElementById("namesEditPasswordToggle").textContent = "👁";
+  document.getElementById("namesEditPasswordToggle").setAttribute("aria-label", "إظهار كلمة السر");
+  document.getElementById("namesEditSheet").value = item.sheet || "";
   document.getElementById("namesEditModal").classList.remove("hidden");
   document.getElementById("namesEditName").focus();
+}
+
+function toggleNamesEditPassword() {
+  const input = document.getElementById("namesEditCardPassword");
+  const toggle = document.getElementById("namesEditPasswordToggle");
+  const visible = input.type === "password";
+  input.type = visible ? "text" : "password";
+  toggle.textContent = visible ? "🙈" : "👁";
+  toggle.setAttribute("aria-label", visible ? "إخفاء كلمة السر" : "إظهار كلمة السر");
+  toggle.setAttribute("aria-pressed", String(visible));
 }
 
 function closeNamesEdit() {
@@ -187,16 +209,28 @@ async function saveEditedName(event) {
   const item = editingNameItem;
   const name = document.getElementById("namesEditName").value.trim();
   const notes = document.getElementById("namesEditNotes").value.trim();
+  const cardMembers = document.getElementById("namesEditCardMembers").value.trim();
+  const cardPassword = document.getElementById("namesEditCardPassword").value;
   if (!name) {
     showToast("يرجى إدخال الاسم", true);
     return;
   }
-  await submitNameEdit(item, name, notes, false);
+  if (!/^[1-9]\d*$/.test(cardMembers)) {
+    showToast("أدخل عدد أفراد صحيحاً أكبر من صفر.", true);
+    return;
+  }
+  await submitNameEdit(item, name, notes, cardMembers, cardPassword, false);
 }
 
-async function submitNameEdit(item, name, notes, confirm) {
+async function submitNameEdit(item, name, notes, cardMembers, cardPassword, confirm) {
   const res = await apiCall("editName", {
-    sheet: item.sheet, row: item.row, name: name, notes: notes, confirm: confirm
+    sheet: item.sheet,
+    row: item.row,
+    name: name,
+    notes: notes,
+    cardMembers: cardMembers,
+    cardPassword: cardPassword,
+    confirm: confirm
   });
   if (res.success) {
     closeNamesEdit();
@@ -209,7 +243,7 @@ async function submitNameEdit(item, name, notes, confirm) {
   }
   if (res.error === "DUPLICATE_WARNING" && !confirm) {
     confirmDialog("الاسم موجود بالفعل. هل تريد المتابعة؟", function () {
-      submitNameEdit(item, name, notes, true);
+      submitNameEdit(item, name, notes, cardMembers, cardPassword, true);
     });
     return;
   }

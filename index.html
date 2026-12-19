@@ -12,7 +12,7 @@
     <link rel="icon" href="icon.svg" type="image/svg+xml">
     <link rel="apple-touch-icon" href="icon.svg">
     <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Tajawal:wght@700;800;900&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="styles.css?v=6">
+    <link rel="stylesheet" href="styles.css?v=7">
 </head>
 <body>
 
@@ -155,6 +155,24 @@
                     <div id="remainList" class="list-plain"></div>
                 </section>
 
+                <section id="screen-shop" class="hidden">
+                    <h2 class="panel-title">إدارة المحل</h2>
+                    <div id="shopModuleList" class="shop-module-grid">
+                        <button class="panel-card shop-module-card" type="button" data-shop-title="الكاشير">الكاشير</button>
+                        <button class="panel-card shop-module-card" type="button" data-shop-title="المخزون">المخزون</button>
+                        <button class="panel-card shop-module-card" type="button" data-shop-title="السلع">السلع</button>
+                        <button class="panel-card shop-module-card" type="button" data-shop-title="المبيعات">المبيعات</button>
+                        <button class="panel-card shop-module-card" type="button" data-shop-title="طباعة الأكواد">طباعة الأكواد</button>
+                    </div>
+                    <div id="shopPlaceholder" class="panel-card hidden">
+                        <div class="shop-placeholder-heading">
+                            <h3 id="shopModuleTitle" class="panel-title"></h3>
+                            <button id="shopPlaceholderBack" class="btn btn-outline" type="button">رجوع</button>
+                        </div>
+                        <div class="empty-state">قريباً</div>
+                    </div>
+                </section>
+
                 <!-- Read-only yearly archive browser -->
                 <section id="screen-archive" class="hidden">
                     <h2 class="panel-title archive-page-title">الأرشيف</h2>
@@ -233,6 +251,15 @@
             <input id="namesEditName" class="field" maxlength="100" required>
             <label for="namesEditNotes">ملاحظات</label>
             <textarea id="namesEditNotes" class="field names-notes-field" rows="3"></textarea>
+            <label for="namesEditCardMembers">عدد أفراد البطاقة</label>
+            <input id="namesEditCardMembers" class="field" type="number" min="1" step="1" required>
+            <label for="namesEditCardPassword">كلمة سر البطاقة</label>
+            <div class="password-edit-row">
+                <input id="namesEditCardPassword" class="field" type="password" autocomplete="new-password">
+                <button id="namesEditPasswordToggle" class="icon-action password-toggle" type="button" aria-label="إظهار كلمة السر" title="إظهار كلمة السر">👁</button>
+            </div>
+            <label for="namesEditSheet">الشيت</label>
+            <input id="namesEditSheet" class="field" type="text" readonly>
             <div class="modal-actions">
                 <button class="btn btn-primary" type="submit">حفظ</button>
                 <button id="namesEditCancel" class="btn btn-outline" type="button">إلغاء</button>

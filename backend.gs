@@ -105,7 +105,9 @@ function getNames_(sheetName) {
         name: cellText_(name),
         months: months,
         year: schema.yearColumn ? values[schema.yearColumn - 1] : "",
-        notes: schema.notesColumn ? cellText_(values[schema.notesColumn - 1]) : ""
+        notes: schema.notesColumn ? cellText_(values[schema.notesColumn - 1]) : "",
+        cardMembers: schema.cardMembersColumn ? cellText_(values[schema.cardMembersColumn - 1]) : "",
+        cardPassword: schema.cardPasswordColumn ? cellText_(values[schema.cardPasswordColumn - 1]) : ""
       });
     });
   });
@@ -128,11 +130,21 @@ function editName_(payload) {
   var row = Number(payload.row);
   var name = String(payload.name || "").trim();
   var notes = String(payload.notes || "").trim();
+  var cardMembers = String(payload.cardMembers || "").trim();
+  var cardPassword = payload.cardPassword === null || payload.cardPassword === undefined
+    ? ""
+    : String(payload.cardPassword);
   if (!Number.isInteger(row) || row < 2 || row > sheet.getLastRow()) {
     return apiError_("INVALID_ROW", "تعذر العثور على السجل المطلوب.");
   }
   if (!name) return apiError_("INVALID_NAME", "يرجى إدخال الاسم.");
   if (!schema.notesColumn) return apiError_("NOTES_COLUMN_MISSING", "لم يتم العثور على عمود الملاحظات في الشيت.");
+  if (!schema.cardMembersColumn || !schema.cardPasswordColumn) {
+    return apiError_("CARD_COLUMNS_MISSING", "لم يتم العثور على أعمدة عدد الأفراد وكلمة سر البطاقة.");
+  }
+  if (!/^[1-9]\d*$/.test(cardMembers)) {
+    return apiError_("INVALID_CARD_MEMBERS", "عدد أفراد البطاقة يجب أن يكون رقماً صحيحاً أكبر من صفر.");
+  }
 
   var duplicates = findNameDuplicates_(name, sheet.getName(), row);
   if (duplicates.length && !payload.confirm) {
@@ -144,12 +156,22 @@ function editName_(payload) {
     };
   }
 
-  var previousName = sheet.getRange(row, schema.nameColumn).getValue();
+  var previousValues = {
+    name: sheet.getRange(row, schema.nameColumn).getValue(),
+    notes: sheet.getRange(row, schema.notesColumn).getValue(),
+    cardMembers: sheet.getRange(row, schema.cardMembersColumn).getValue(),
+    cardPassword: sheet.getRange(row, schema.cardPasswordColumn).getValue()
+  };
   try {
     sheet.getRange(row, schema.nameColumn).setValue(name);
     sheet.getRange(row, schema.notesColumn).setValue(notes);
+    sheet.getRange(row, schema.cardMembersColumn).setValue(Number(cardMembers));
+    sheet.getRange(row, schema.cardPasswordColumn).setValue(cardPassword);
   } catch (error) {
-    sheet.getRange(row, schema.nameColumn).setValue(previousName);
+    sheet.getRange(row, schema.nameColumn).setValue(previousValues.name);
+    sheet.getRange(row, schema.notesColumn).setValue(previousValues.notes);
+    sheet.getRange(row, schema.cardMembersColumn).setValue(previousValues.cardMembers);
+    sheet.getRange(row, schema.cardPasswordColumn).setValue(previousValues.cardPassword);
     throw error;
   }
   return apiSuccess_({});
@@ -254,6 +276,8 @@ function getSheetSchema_(sheet) {
   var nameColumn = findHeaderColumn_(normalized, aliases.name);
   var yearColumn = findHeaderColumn_(normalized, aliases.year);
   var notesColumn = findHeaderColumn_(normalized, aliases.notes);
+  var cardMembersColumn = findHeaderColumn_(normalized, aliases.cardMembers);
+  var cardPasswordColumn = findHeaderColumn_(normalized, aliases.cardPassword);
   var monthColumns = [];
   for (var month = 1; month <= 12; month++) {
     var candidates = [
@@ -272,7 +296,9 @@ function getSheetSchema_(sheet) {
     nameColumn: nameColumn,
     monthColumns: monthColumns,
     yearColumn: yearColumn,
-    notesColumn: notesColumn
+    notesColumn: notesColumn,
+    cardMembersColumn: cardMembersColumn,
+    cardPasswordColumn: cardPasswordColumn
   };
 }
 
@@ -296,7 +322,9 @@ function getHeaderAliases_() {
     serial: ["serial", "id", "رقم", "مسلسل", "الرقم", "الرقم التسلسلي"],
     name: ["name", "الاسم", "اسم"],
     year: ["year", "السنة", "عام"],
-    notes: ["notes", "note", "ملاحظات", "ملاحظة"]
+    notes: ["notes", "note", "ملاحظات", "ملاحظة"],
+    cardMembers: ["card members", "card_members", "household count", "family members", "عدد أفراد البطاقة", "عدد افراد البطاقة", "عدد أفراد الأسرة", "عدد الافراد"],
+    cardPassword: ["card password", "card_password", "ration password", "password", "كلمة سر البطاقة", "كلمة السر", "كلمة مرور البطاقة", "الرقم السري للبطاقة"]
   };
 }
 

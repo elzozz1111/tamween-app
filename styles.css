@@ -146,6 +146,18 @@ input { font-weight: 700; }
 .name-row { display: flex; align-items: center; gap: 10px; border: none; border-radius: 16px; padding: 12px; background: #fff; flex-wrap: wrap; box-shadow: var(--shadow-ios); }
 .name-row .n { flex: 1; font-size: 15px; font-weight: 900; min-width: 120px; }
 .name-row .serial { color: var(--text-secondary); font-size: 13px; font-weight: 800; width: 36px; height: 36px; background: #F2F2F7; border-radius: 10px; display: flex; align-items: center; justify-content: center; }
+.card-data-details { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; width: 100%; }
+.card-data-item { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 4px; background: var(--bg); border-radius: 12px; padding: 7px 10px; font-size: 12px; font-weight: 800; }
+.password-display { display: inline-flex; align-items: center; gap: 5px; }
+.password-toggle { min-width: 30px; min-height: 28px; padding: 3px 6px; line-height: 1; }
+.password-toggle:disabled { opacity: 0.6; cursor: not-allowed; }
+.password-edit-row { display: flex; align-items: center; gap: 8px; }
+.password-edit-row .field { flex: 1; min-width: 0; }
+.shop-module-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; }
+.shop-module-card { align-items: center; justify-content: center; min-height: 100px; text-align: center; font-size: 16px; font-weight: 900; cursor: pointer; }
+.shop-module-card:hover { border-color: var(--primary); }
+.shop-placeholder-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.shop-placeholder-heading .panel-title { margin: 0; }
 .icon-action { border: 1.5px solid var(--border); background: #fff; border-radius: 12px; padding: 8px 12px; font-size: 13px; font-weight: 800; cursor: pointer; color: #3A3A3C; }
 .icon-action:hover { border-color: var(--primary); color: var(--primary); }
 .icon-action.danger:hover { border-color: var(--error); color: var(--error); background: var(--error-bg); }
