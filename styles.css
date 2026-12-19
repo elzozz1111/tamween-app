@@ -475,6 +475,134 @@ button:not(:disabled):active { transform: scale(0.97); }
   .archive-viewer-header .archive-toolbar .btn { flex: 1; padding-inline: 8px; }
 }
 
+.cashier-view { position: relative; }
+.cashier-heading { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-bottom: 16px; }
+.cashier-heading h3 { font-size: 24px; font-weight: 900; }
+.cashier-kicker { color: var(--text-secondary); font-size: 13px; font-weight: 800; }
+.cashier-heading .btn { flex-shrink: 0; }
+.cashier-notice { margin-bottom: 14px; padding: 14px 16px; border: 1px solid var(--warning-border); border-radius: 16px; background: var(--warning-bg); color: var(--warning-text); font-size: 14px; }
+.cashier-layout { direction: ltr; display: grid; grid-template-areas: "cart products"; grid-template-columns: minmax(320px, .85fr) minmax(0, 1.35fr); gap: 16px; align-items: start; }
+.cashier-cart { grid-area: cart; direction: rtl; position: sticky; top: 88px; max-height: calc(100vh - 106px); overflow-y: auto; }
+.cashier-products { grid-area: products; direction: rtl; min-width: 0; }
+.cashier-section-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.cashier-section-heading h3 { font-size: 19px; font-weight: 900; }
+.cashier-section-heading h4,
+.cashier-payment h4 { font-size: 14px; font-weight: 900; }
+.cashier-count { border-radius: 999px; padding: 5px 11px; background: var(--primary-light); color: var(--primary); font-size: 12px; font-weight: 900; white-space: nowrap; }
+.cashier-search { display: flex; align-items: center; gap: 10px; min-height: 58px; margin-bottom: 12px; padding: 0 16px; border: 1px solid var(--border); border-radius: 18px; background: var(--surface); box-shadow: var(--shadow-ios); color: var(--text-secondary); }
+.cashier-search:focus-within { border-color: var(--primary); box-shadow: 0 0 0 4px rgba(15,76,58,.1), var(--shadow-ios); }
+.cashier-search svg { flex: 0 0 auto; }
+.cashier-search input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; color: var(--text-primary); font-size: 15px; font-weight: 700; }
+.cashier-search input::placeholder { color: var(--text-placeholder); }
+.cashier-search button { width: 38px; height: 38px; flex: 0 0 auto; border: 0; border-radius: 12px; background: var(--surface-alt); color: var(--text-secondary); font-size: 23px; cursor: pointer; }
+.cashier-categories { display: flex; gap: 8px; margin-bottom: 14px; overflow-x: auto; padding: 2px 2px 8px; scrollbar-width: thin; }
+.cashier-category { min-height: 44px; flex: 0 0 auto; padding: 0 16px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); color: var(--text-secondary); font-size: 14px; font-weight: 900; cursor: pointer; }
+.cashier-category.active { border-color: transparent; background: linear-gradient(135deg, #0F4C3A, #157347); color: #fff; box-shadow: 0 5px 14px rgba(15,76,58,.22); }
+.cashier-product-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; }
+.cashier-product-card { position: relative; min-width: 0; display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--border); border-radius: 20px; background: var(--surface); box-shadow: var(--shadow-ios); animation: fadeIn .25s ease both; }
+.cashier-product-picture { min-height: 116px; display: grid; place-items: center; font-size: 54px; }
+.cashier-product-picture.sugar { background: linear-gradient(135deg, #fff1bd, #ffe0a2); }
+.cashier-product-picture.oil { background: linear-gradient(135deg, #ffe7b0, #ffc66e); }
+.cashier-product-picture.rice { background: linear-gradient(135deg, #e1f3df, #bce3ba); }
+.cashier-product-picture.pasta { background: linear-gradient(135deg, #ffe3c6, #ffc99b); }
+.cashier-product-picture.tea { background: linear-gradient(135deg, #d9efdf, #a9d2b2); }
+.cashier-product-picture.soap { background: linear-gradient(135deg, #e0e9ff, #bdcfff); }
+.cashier-product-picture.detergent { background: linear-gradient(135deg, #dcf4ff, #a6e2f5); }
+.cashier-product-picture.milk { background: linear-gradient(135deg, #e2f5ff, #b8e4fa); }
+.cashier-product-picture.cheese { background: linear-gradient(135deg, #fff1bc, #ffdb7d); }
+.cashier-product-picture.pepsi { background: linear-gradient(135deg, #eadfff, #c8b4ff); }
+.cashier-product-details { min-height: 126px; display: flex; flex-direction: column; align-items: flex-start; gap: 3px; padding: 12px 14px 50px; }
+.cashier-product-details h3 { max-width: 100%; overflow: hidden; color: var(--text-primary); font-size: 15px; font-weight: 900; text-overflow: ellipsis; white-space: nowrap; }
+.cashier-product-code { color: var(--text-secondary); font-size: 11px; font-weight: 700; }
+.cashier-product-price { margin-top: 3px; color: var(--primary); font-size: 17px; font-weight: 900; }
+.cashier-product-stock { color: var(--text-secondary); font-size: 11px; font-weight: 800; }
+.cashier-product-stock.is-out { color: var(--error); }
+.cashier-add-button { position: absolute; bottom: 12px; left: 12px; width: 44px; height: 44px; border: 0; border-radius: 15px; background: linear-gradient(135deg, #0F4C3A, #157347); color: #fff; font-size: 22px; cursor: pointer; box-shadow: 0 5px 14px rgba(15,76,58,.25); }
+.cashier-add-button:disabled { opacity: .4; cursor: not-allowed; }
+.cashier-empty { grid-column: 1 / -1; padding: 36px 16px; border-radius: 18px; background: var(--surface); color: var(--text-secondary); text-align: center; box-shadow: var(--shadow-ios); }
+.cashier-cart-items { display: flex; flex-direction: column; gap: 8px; max-height: 32vh; overflow-y: auto; }
+.cashier-cart-empty { padding: 18px 10px; border: 1px dashed var(--border); border-radius: 16px; color: var(--text-secondary); font-size: 13px; text-align: center; }
+.cashier-cart-row { display: flex; align-items: center; justify-content: space-between; gap: 9px; padding: 10px; border-radius: 15px; background: var(--surface-alt); }
+.cashier-cart-info { display: flex; flex: 1; flex-direction: column; min-width: 0; gap: 3px; }
+.cashier-cart-info strong { overflow: hidden; color: var(--text-primary); font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
+.cashier-cart-info span { color: var(--primary); font-size: 12px; font-weight: 900; }
+.cashier-quantity-controls { display: flex; align-items: center; gap: 5px; }
+.cashier-quantity-button { min-width: 36px; min-height: 36px; padding: 0 7px; border: 1px solid var(--border); border-radius: 11px; background: var(--surface); color: var(--text-primary); font-size: 15px; font-weight: 900; cursor: pointer; }
+.cashier-quantity-button:disabled { opacity: .45; cursor: not-allowed; }
+.cashier-quantity-button.remove { border-color: transparent; background: var(--error-bg); }
+.cashier-quantity { min-width: 20px; color: var(--text-primary); font-size: 14px; font-weight: 900; text-align: center; }
+.cashier-suspended { padding-top: 14px; border-top: 1px solid var(--border); }
+.cashier-suspended-list { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+.cashier-suspended-empty { color: var(--text-secondary); font-size: 12px; }
+.cashier-suspended-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px; border-radius: 12px; background: var(--surface-alt); color: var(--text-secondary); font-size: 11px; }
+.cashier-suspended-actions { display: flex; gap: 5px; }
+.cashier-suspended-actions .cashier-quantity-button { min-height: 34px; min-width: 34px; font-size: 11px; }
+.cashier-totals { display: flex; flex-direction: column; gap: 9px; padding-top: 14px; border-top: 1px solid var(--border); }
+.cashier-totals > div { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: var(--text-secondary); font-size: 13px; }
+.cashier-totals strong { color: var(--text-primary); font-weight: 900; }
+.cashier-totals label { color: var(--text-secondary); font-size: 13px; }
+.cashier-totals .field { height: 44px; }
+.cashier-totals .cashier-final-total { padding: 12px; border-radius: 15px; background: var(--primary-light); color: var(--primary); font-size: 15px; font-weight: 900; }
+.cashier-totals .cashier-final-total strong { color: var(--primary); font-size: 23px; }
+.cashier-error { color: var(--error); font-size: 12px; }
+.cashier-payment { display: flex; flex-direction: column; gap: 8px; }
+.cashier-payment-options { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; }
+.cashier-payment-option { min-height: 46px; padding: 5px; border: 1px solid var(--border); border-radius: 13px; background: var(--surface); color: var(--text-secondary); font-size: 12px; font-weight: 900; cursor: pointer; }
+.cashier-payment-option.active { border-color: var(--primary); background: var(--primary-light); color: var(--primary); }
+.cashier-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.cashier-actions .btn { min-width: 0; height: 46px; padding: 0 9px; font-size: 12px; }
+.cashier-actions #cashierComplete { grid-column: 1 / -1; height: 54px; font-size: 16px; }
+.cashier-actions #cashierPrint { grid-column: 1 / -1; }
+.cashier-success { position: fixed; inset: 0; z-index: 500; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 9px; background: rgba(15,76,58,.88); color: #fff; opacity: 0; pointer-events: none; transform: scale(.95); transition: opacity .25s ease, transform .25s ease; }
+.cashier-success.is-visible { opacity: 1; pointer-events: auto; transform: scale(1); }
+.cashier-success-icon { width: 92px; height: 92px; display: grid; place-items: center; border: 4px solid rgba(255,255,255,.9); border-radius: 50%; background: #34C759; font-size: 58px; animation: cashierPop .45s cubic-bezier(.2, 1.4, .5, 1) both; }
+.cashier-success strong { font-size: 25px; font-weight: 900; }
+.cashier-success span { font-size: 14px; font-weight: 700; }
+.cashier-print-receipt { display: none; }
+.shell-body.cashier-active { max-width: 1600px; }
+.app-main.cashier-active { max-width: none; flex: 1; min-width: 0; }
+@keyframes cashierPop { from { opacity: 0; transform: scale(.4) rotate(-25deg); } to { opacity: 1; transform: scale(1) rotate(0); } }
+@media (max-width: 899px) {
+  .cashier-layout { grid-template-areas: "cart" "products"; grid-template-columns: minmax(0, 1fr); }
+  .cashier-cart { position: static; max-height: none; }
+  .cashier-cart-items { max-height: 260px; }
+}
+@media (max-width: 520px) {
+  .cashier-heading { align-items: flex-start; flex-direction: column; }
+  .cashier-heading .btn { width: 100%; }
+  .cashier-product-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .cashier-product-picture { min-height: 92px; font-size: 44px; }
+  .cashier-product-details { min-height: 122px; padding-right: 10px; padding-left: 10px; }
+  .cashier-product-details h3 { font-size: 13px; }
+  .cashier-product-price { font-size: 15px; }
+  .cashier-cart-row { align-items: flex-start; flex-direction: column; }
+  .cashier-quantity-controls { width: 100%; justify-content: flex-start; }
+  .cashier-suspended-row { align-items: flex-start; flex-direction: column; }
+}
+@media print {
+  body.cashier-print-mode * { visibility: hidden !important; }
+  body.cashier-print-mode #cashierPrintReceipt,
+  body.cashier-print-mode #cashierPrintReceipt * { visibility: visible !important; }
+  body.cashier-print-mode #cashierPrintReceipt {
+    position: fixed;
+    inset: 0 auto auto 0;
+    display: block !important;
+    width: 80mm;
+    padding: 6mm;
+    color: #000 !important;
+    background: #fff !important;
+    font-family: Arial, sans-serif;
+    direction: rtl;
+  }
+  body.cashier-print-mode #cashierPrintReceipt h1,
+  body.cashier-print-mode #cashierPrintReceipt h2,
+  body.cashier-print-mode #cashierPrintReceipt p { margin: 0 0 8px; text-align: center; color: #000 !important; }
+  body.cashier-print-mode #cashierPrintReceipt h1 { font-size: 20px; }
+  body.cashier-print-mode #cashierPrintReceipt table { width: 100%; border-collapse: collapse; font-size: 11px; }
+  body.cashier-print-mode #cashierPrintReceipt th,
+  body.cashier-print-mode #cashierPrintReceipt td { padding: 5px 2px; border-bottom: 1px solid #bbb; text-align: right; color: #000 !important; }
+}
+
 @media print {
   body.printing-year-archive,
   body.printing-year-archive * { color: #000 !important; background: #fff !important; box-shadow: none !important; }

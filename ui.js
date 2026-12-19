@@ -49,9 +49,24 @@ document.addEventListener("DOMContentLoaded", function () {
   document.getElementById("shopModuleList").addEventListener("click", function (event) {
     const moduleButton = event.target.closest("[data-shop-title]");
     if (!moduleButton) return;
+    if (moduleButton.dataset.shopTitle === "الكاشير") {
+      document.getElementById("shopModuleList").classList.add("hidden");
+      document.getElementById("shopPlaceholder").classList.add("hidden");
+      document.getElementById("cashierView").classList.remove("hidden");
+      document.querySelector(".shell-body").classList.add("cashier-active");
+      document.querySelector(".app-main").classList.add("cashier-active");
+      if (typeof cashierOpen === "function") cashierOpen();
+      return;
+    }
     document.getElementById("shopModuleTitle").textContent = moduleButton.dataset.shopTitle;
     document.getElementById("shopModuleList").classList.add("hidden");
     document.getElementById("shopPlaceholder").classList.remove("hidden");
+  });
+  document.getElementById("cashierBack").addEventListener("click", function () {
+    document.getElementById("cashierView").classList.add("hidden");
+    document.getElementById("shopModuleList").classList.remove("hidden");
+    document.querySelector(".shell-body").classList.remove("cashier-active");
+    document.querySelector(".app-main").classList.remove("cashier-active");
   });
   document.getElementById("shopPlaceholderBack").addEventListener("click", function () {
     document.getElementById("shopPlaceholder").classList.add("hidden");
@@ -99,6 +114,12 @@ function markActiveNav() {
 }
 
 function switchScreen(id) {
+  if (id !== "shop" && !document.getElementById("cashierView").classList.contains("hidden")) {
+    document.getElementById("cashierView").classList.add("hidden");
+    document.getElementById("shopModuleList").classList.remove("hidden");
+    document.querySelector(".shell-body").classList.remove("cashier-active");
+    document.querySelector(".app-main").classList.remove("cashier-active");
+  }
   currentScreen = id;
   ["home", "names", "dash", "archive", "remain", "shop", "users", "log"].forEach(function (s) {
     document.getElementById("screen-" + s).classList.toggle("hidden", s !== id);
