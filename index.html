@@ -144,11 +144,15 @@
                     <div id="dashSheets"></div>
                     <h3 class="panel-title">آخر 20 عملية</h3>
                     <div id="dashRecent" class="list-plain"></div>
-                    <h3 class="panel-title">المتبقي بدون ضرب</h3>
+                </section>
+
+                <!-- Names without a punch in the selected month -->
+                <section id="screen-remain" class="hidden">
+                    <h2 class="panel-title">المتبقي دون ضرب</h2>
                     <div class="filters">
-                        <select id="dashRemainSelect" class="field"></select>
+                        <select id="remainSheetSelect" class="field" aria-label="تصفية حسب الشيت"></select>
                     </div>
-                    <div id="dashRemainList" class="list-plain"></div>
+                    <div id="remainList" class="list-plain"></div>
                 </section>
 
                 <!-- Read-only yearly archive browser -->

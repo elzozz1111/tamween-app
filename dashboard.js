@@ -1,5 +1,6 @@
-/* dashboard.js - owner dashboard: metrics, per-sheet progress, recent ops, remaining */
-let dashData = null;
+/* dashboard.js - owner dashboard: metrics, per-sheet progress, recent ops */
+let remainingBySheet = [];
+let remainPageBound = false;
 const YEAR_ARCHIVES_KEY = "tamween_year_archives_v1";
 let yearArchivesBound = false;
 
@@ -202,8 +203,6 @@ function downloadYearArchive(archive) {
 async function loadDashboard() {
   const res = await apiCall("getDashboard", { month: currentMonth });
   if (!res.success) { showToast(res.ar || "فشل تحميل لوحة التحكم", true); return; }
-  dashData = res;
-
   document.getElementById("dashCards").innerHTML =
     metric(res.total, "إجمالي الأسماء") +
     metric(res.punched, "تم ضربهم") +
@@ -221,27 +220,81 @@ async function loadDashboard() {
       (r.sheet ? " (" + r.sheet + ")" : "") + '</span><span class="muted">' + r.ts + "</span></div>";
   }).join("") || '<div class="empty-state">لا توجد عمليات بعد.</div>';
 
-  const sel = document.getElementById("dashRemainSelect");
-  sel.innerHTML = '<option value="all">كل الشيتات</option>' + res.remainingBySheet.map(function (g) {
-    return '<option value="' + g.sheet + '">' + g.sheet + "</option>";
-  }).join("");
-  sel.onchange = renderRemaining;
-  renderRemaining();
 }
 
 function metric(v, l) {
   return '<div class="metric"><div class="v">' + v + '</div><div class="l">' + l + "</div></div>";
 }
 
-function renderRemaining() {
-  if (!dashData) return;
-  const sel = document.getElementById("dashRemainSelect").value;
-  const groups = dashData.remainingBySheet.filter(function (g) { return sel === "all" || g.sheet === sel; });
-  const box = document.getElementById("dashRemainList");
-  if (!groups.length) { box.innerHTML = '<div class="empty-state">لا يوجد متبقٍ في هذا الشهر 🎉</div>'; return; }
-  box.innerHTML = groups.map(function (g) {
-    return g.names.map(function (n) {
-      return '<div class="li"><span>' + n.name + '</span><span class="muted">' + g.sheet + " — صف " + n.row + "</span></div>";
-    }).join("");
-  }).join("");
+function remainScreenOpened() {
+  if (!remainPageBound) {
+    document.getElementById("remainSheetSelect").addEventListener("change", renderRemainingPage);
+    remainPageBound = true;
+  }
+  loadRemainingPage();
+}
+
+async function loadRemainingPage() {
+  const box = document.getElementById("remainList");
+  const select = document.getElementById("remainSheetSelect");
+  const previousSheet = select.value || "all";
+  box.innerHTML = '<div class="empty-state">جاري تحميل البيانات...</div>';
+  const res = await apiCall("getDashboard", { month: currentMonth });
+  if (!res.success) {
+    const error = document.createElement("div");
+    error.className = "empty-state";
+    error.textContent = res.ar || "فشل تحميل قائمة المتبقي.";
+    box.innerHTML = "";
+    box.appendChild(error);
+    showToast(res.ar || "فشل تحميل قائمة المتبقي.", true);
+    return;
+  }
+  if (!Array.isArray(res.remainingBySheet) || !Array.isArray(res.sheets)) {
+    box.innerHTML = '<div class="empty-state">بيانات قائمة المتبقي غير مكتملة.</div>';
+    showToast("بيانات قائمة المتبقي غير مكتملة.", true);
+    return;
+  }
+  remainingBySheet = res.remainingBySheet;
+  select.innerHTML = "";
+  const allOption = document.createElement("option");
+  allOption.value = "all";
+  allOption.textContent = "كل الشيتات";
+  select.appendChild(allOption);
+  res.sheets.forEach(function (sheet) {
+    const option = document.createElement("option");
+    option.value = sheet.sheet;
+    option.textContent = sheet.sheet;
+    select.appendChild(option);
+  });
+  select.value = res.sheets.some(function (sheet) { return sheet.sheet === previousSheet; })
+    ? previousSheet
+    : "all";
+  renderRemainingPage();
+}
+
+function renderRemainingPage() {
+  const selectedSheet = document.getElementById("remainSheetSelect").value || "all";
+  const box = document.getElementById("remainList");
+  const groups = remainingBySheet.filter(function (group) {
+    return selectedSheet === "all" || group.sheet === selectedSheet;
+  });
+  box.innerHTML = "";
+  if (!groups.length) {
+    box.innerHTML = '<div class="empty-state">لا يوجد متبقٍ في هذا الشهر 🎉</div>';
+    return;
+  }
+  groups.forEach(function (group) {
+    group.names.forEach(function (person) {
+      const row = document.createElement("div");
+      row.className = "li";
+      const name = document.createElement("span");
+      name.textContent = person.name;
+      const detail = document.createElement("span");
+      detail.className = "muted";
+      detail.textContent = group.sheet + " — صف " + person.row;
+      row.appendChild(name);
+      row.appendChild(detail);
+      box.appendChild(row);
+    });
+  });
 }
