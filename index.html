@@ -197,6 +197,7 @@
                     <h2 class="panel-title">إدارة المحل</h2>
                     <div id="shopModuleList" class="shop-module-grid">
                         <button class="panel-card shop-module-card" type="button" data-shop-title="الكاشير">🛒 الكاشير</button>
+                        <button class="panel-card shop-module-card" type="button" data-shop-title="التموين">🧺 صرف التموين</button>
                         <button class="panel-card shop-module-card owner-only" type="button" data-shop-title="ملخص اليوم">📅 ملخص اليوم</button>
                         <button class="panel-card shop-module-card owner-only" type="button" data-shop-title="المخزون">📦 المخزون</button>
                         <button class="panel-card shop-module-card owner-only" type="button" data-shop-title="السلع">🧺 السلع</button>
@@ -411,6 +412,66 @@
                     </div>
                 </section>
 
+                <!-- صرف التموين - جديد كامل -->
+                <section id="screen-tamween" class="hidden">
+                    <div class="shop-placeholder-heading">
+                        <h2 class="panel-title">🧺 صرف السلع التموينية</h2>
+                        <button id="tamweenBack" class="btn btn-outline" type="button">↩️ رجوع لإدارة المحل</button>
+                    </div>
+                    <div class="cashier-tabs" role="tablist">
+                        <button class="cashier-tab active" type="button" data-tamween-tab="disburse">🧺 صرف</button>
+                        <button class="cashier-tab" type="button" data-tamween-tab="goods">📦 السلع والحصص</button>
+                        <button class="cashier-tab" type="button" data-tamween-tab="advances">📝 السلف</button>
+                        <button class="cashier-tab" type="button" data-tamween-tab="history">📋 سجل الصرف</button>
+                    </div>
+
+                    <div id="tamweenTab-disburse" class="panel-card">
+                        <label for="tamweenCardSearch">ابحث باسم البطاقة</label>
+                        <div class="inline-row">
+                            <input id="tamweenCardSearch" class="field" placeholder="اكتب أول حرفين من الاسم..." autocomplete="off">
+                            <button id="tamweenCardSearchBtn" class="btn btn-primary" type="button">بحث</button>
+                        </div>
+                        <div id="tamweenCardResults"></div>
+                        <div id="tamweenCardInfo" class="hidden" style="margin-top:12px">
+                            <strong id="tamweenCardName"></strong><br><span id="tamweenCardMembers"></span>
+                            <button id="tamweenChangeCard" class="btn btn-outline" type="button" style="margin-top:6px">تغيير البطاقة</button>
+                        </div>
+                        <div id="tamweenQuotaBox" style="margin-top:12px"><div class="empty-state">دور على البطاقة الأول بالاسم.</div></div>
+                        <div id="tamweenCartBox" style="margin-top:12px"></div>
+                    </div>
+
+                    <div id="tamweenTab-goods" class="panel-card hidden">
+                        <h3 class="panel-title">أضف سلعة جديدة - انت اللي بتحددها</h3>
+                        <p style="color:#666;font-size:14px">مفيش سلع ثابتة. ضيف أي سلعة عندك في المخزن وحدد حصة الفرد منها.</p>
+                        <label for="tamweenGoodName">اسم السلعة</label>
+                        <input id="tamweenGoodName" class="field" placeholder="مثال: زيت، سكر، رز، عدس، مكرونة...">
+                        <label for="tamweenGoodPrice">السعر (ج.م)</label>
+                        <input id="tamweenGoodPrice" class="field" type="number" min="0" step="0.01" inputmode="decimal">
+                        <label for="tamweenGoodStock">الكمية في المخزون</label>
+                        <input id="tamweenGoodStock" class="field" type="number" min="0" step="1" inputmode="numeric">
+                        <label for="tamweenGoodQuota">حصة الفرد الواحد</label>
+                        <input id="tamweenGoodQuota" class="field" type="number" min="0" step="0.5" value="1" inputmode="decimal">
+                        <button id="tamweenAddGoodBtn" class="btn btn-primary" type="button">➕ إضافة السلعة</button>
+                        <div id="tamweenGoodsList" style="margin-top:14px"></div>
+                    </div>
+
+                    <div id="tamweenTab-advances" class="panel-card hidden">
+                        <h3 class="panel-title">تسجيل سلفة - بتتخصم تلقائي من الصرف الجاي</h3>
+                        <label for="tamweenAdvanceCard">اسم البطاقة</label>
+                        <input id="tamweenAdvanceCard" class="field" placeholder="اسم صاحب البطاقة بالظبط زي ما هو في الأسماء">
+                        <label for="tamweenAdvanceGood">السلعة</label>
+                        <select id="tamweenAdvanceGood" class="field"></select>
+                        <label for="tamweenAdvanceQty">الكمية</label>
+                        <input id="tamweenAdvanceQty" class="field" type="number" min="1" step="1" value="1">
+                        <button id="tamweenAddAdvanceBtn" class="btn btn-primary" type="button">تسجيل السلفة</button>
+                        <div id="tamweenAdvancesList" style="margin-top:14px"></div>
+                    </div>
+
+                    <div id="tamweenTab-history" class="panel-card hidden">
+                        <div id="tamweenHistoryList"></div>
+                    </div>
+                </section>
+
                 <!-- Read-only yearly archive browser -->
                 <section id="screen-archive" class="hidden">
                     <h2 class="panel-title archive-page-title">الأرشيف</h2>
@@ -579,8 +640,8 @@
     <script src="users.js"></script>
     <script src="log.js"></script>
     <script src="sidebar.js"></script>
+    <script src="tamween.js"></script>
     <script>
-      // PWA: cache static assets only, never data
       if ("serviceWorker" in navigator) {
         window.addEventListener("load", function () {
           navigator.serviceWorker.register("./sw.js").catch(function () {});

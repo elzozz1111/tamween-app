@@ -1,79 +1,164 @@
-/* Fixed title + drawer يطلع من اليمين */
+/* ===== نسخة نضيفة - القايمة بس ===== */
 body.toggle-app-sidebar{overflow-x:hidden}
-body.toggle-app-sidebar .app-header{position:fixed;z-index:1300;inset-block-start:0;inset-inline:0;width:100%;height:auto;min-height:74px;padding:14px 20px;display:flex;align-items:center;background:linear-gradient(110deg,var(--surface),var(--primary-soft));color:var(--text-primary);border:0;border-bottom:1px solid var(--border);box-shadow:0 4px 18px color-mix(in srgb,var(--primary) 12%,transparent)}
-body.toggle-app-sidebar .app-header .desktop-app-title{margin:0;color:var(--primary);font-size:20px;line-height:1.35;font-weight:900;display:block!important;visibility:visible!important;opacity:1!important}
-body.toggle-app-sidebar .sidebar-toggle-button{display:inline-flex;align-items:center;justify-content:center;width:42px;height:42px;flex:0 0 42px;border:1px solid var(--border);border-radius:12px;background:linear-gradient(140deg,var(--primary-soft),var(--surface));color:var(--primary);font-size:22px;line-height:1;cursor:pointer}
-body.toggle-app-sidebar .shell-body{display:block;width:100%;max-width:none;margin:0;padding-top:var(--sidebar-header-height,74px)}
+body.toggle-app-sidebar .shell-body{display:block;width:100%;margin:0;padding-top:var(--sidebar-header-height,74px)}
+body.toggle-app-sidebar .sidebar-toggle-button{display:inline-flex;align-items:center;justify-content:center;width:42px;height:42px;flex:0 0 42px;border:1px solid var(--border);border-radius:12px;background:var(--primary-soft);color:var(--primary);font-size:22px;cursor:pointer}
 
 body.toggle-app-sidebar #sideNav,
-body.toggle-app-sidebar .side-nav{position:fixed;z-index:1200;top:var(--sidebar-header-height,74px);bottom:0;right:0;left:auto;display:flex!important;flex-direction:column;align-items:stretch;gap:7px;width:min(280px,86vw);overflow-y:auto;padding:14px 12px 18px;background:linear-gradient(180deg,var(--primary-soft),var(--surface));color:var(--text-primary);border-left:1px solid var(--border);box-shadow:-8px 0 30px color-mix(in srgb,var(--primary) 18%,transparent);transform:translateX(105%);transition:transform .24s ease;pointer-events:none}
+body.toggle-app-sidebar .side-nav{
+  position:fixed;z-index:1200;top:var(--sidebar-header-height,74px);bottom:0;right:0;left:auto;
+  display:flex!important;flex-direction:column;gap:6px;width:min(280px,86vw);
+  overflow-y:auto;padding:16px 12px;
+  background:linear-gradient(180deg,#064e3b 0%,#065f46 60%,#047857 100%) !important;
+  color:#fff !important;border-left:0;box-shadow:-10px 0 30px rgba(0,0,0,.25);
+  transform:translateX(105%);transition:transform .24s ease;pointer-events:none
+}
 body.toggle-app-sidebar.sidebar-open #sideNav,
 body.toggle-app-sidebar.sidebar-open .side-nav{transform:translateX(0);pointer-events:auto}
+
+/* زرار القايمة - الكلام حر والأيقونة مربع */
 body.toggle-app-sidebar #sideNav .nav-item,
-body.toggle-app-sidebar .side-nav .nav-item{display:flex;width:100%;min-height:48px;align-items:center;gap:12px;padding:7px 10px;border:1px solid transparent;border-radius:15px;background:transparent;color:var(--text-primary);font-size:14px;font-weight:800;text-align:right}
+body.toggle-app-sidebar .side-nav .nav-item{
+  display:flex !important;
+  width:100%;min-height:48px;align-items:center;justify-content:flex-start;gap:12px;
+  padding:8px 12px;border:0;border-radius:14px;background:transparent !important;
+  color:#d1fae5 !important;font-size:15px;font-weight:700;text-align:right;
+  white-space:nowrap !important;overflow:visible !important
+}
+body.toggle-app-sidebar #sideNav .nav-item:hover{background:rgba(255,255,255,.12) !important;color:#fff !important}
+body.toggle-app-sidebar #sideNav .nav-item.active{background:#34d399 !important;color:#064e3b !important}
+
+/* الكلام - ممنوع يبقى مربع */
+body.toggle-app-sidebar #sideNav .nav-item span{
+  flex:1 !important;
+  width:auto !important;
+  height:auto !important;
+  min-width:0 !important;
+  padding:0 !important;
+  background:transparent !important;
+  color:inherit !important;
+  font-size:15px !important;
+  overflow:visible !important;
+  white-space:nowrap !important;
+}
+
+/* الأيقونة بس - مربع أبيض وأيقونة خضرا */
 body.toggle-app-sidebar #sideNav .nav-item svg,
-body.toggle-app-sidebar .side-nav .nav-item svg{display:block;width:36px;height:36px;min-width:36px;padding:7px;border-radius:12px;color:#fff}
-body.toggle-app-sidebar #sideNav .nav-item:nth-child(1) svg{background:linear-gradient(135deg,#20bf87,#087a5b)}
-body.toggle-app-sidebar #sideNav .nav-item:nth-child(2) svg{background:linear-gradient(135deg,#ffd34e,#ed8d19)}
-body.toggle-app-sidebar #sideNav .nav-item:nth-child(3) svg{background:linear-gradient(135deg,#8275ff,#5940c9)}
-body.toggle-app-sidebar #sideNav .nav-item:nth-child(4) svg{background:linear-gradient(135deg,#54c7ec,#1675d1)}
-body.toggle-app-sidebar #sideNav .nav-item:nth-child(5) svg{background:linear-gradient(135deg,#ff9e57,#e14c62)}
-body.toggle-app-sidebar #sideNav .nav-item:nth-child(6) svg{background:linear-gradient(135deg,#37c9b0,#168b9d)}
-body.toggle-app-sidebar #sideNav .nav-item:nth-child(7) svg{background:linear-gradient(135deg,#e783c1,#aa4c9a)}
-body.toggle-app-sidebar #sideNav .nav-item:nth-child(8) svg{background:linear-gradient(135deg,#8ca4b8,#526b80)}
-body.toggle-app-sidebar #sidebarDismissLayer{position:fixed;z-index:1100;top:var(--sidebar-header-height,74px);bottom:0;left:0;right:0;border:0;background:rgba(15,23,42,.35);opacity:0;visibility:hidden;pointer-events:none}
+body.toggle-app-sidebar #sideNav .nav-item img,
+body.toggle-app-sidebar #sideNav .nav-item i,
+body.toggle-app-sidebar #sideNav .nav-item .icon{
+  flex:0 0 auto !important;
+  display:flex !important;align-items:center !important;justify-content:center !important;
+  width:38px !important;height:38px !important;min-width:38px !important;
+  padding:7px !important;border-radius:12px !important;
+  background:#ffffff !important;background-image:none !important;
+  color:#064e3b !important;fill:#064e3b !important;stroke:#064e3b !important;
+  opacity:1 !important;filter:none !important;font-size:18px !important;
+}
+body.toggle-app-sidebar #sideNav .nav-item svg *,
+body.toggle-app-sidebar #sideNav .nav-item svg path,
+body.toggle-app-sidebar #sideNav .nav-item svg circle,
+body.toggle-app-sidebar #sideNav .nav-item svg rect{
+  fill:#064e3b !important;stroke:#064e3b !important;color:#064e3b !important;
+}
+body.toggle-app-sidebar #sideNav .nav-item.active svg,
+body.toggle-app-sidebar #sideNav .nav-item.active img,
+body.toggle-app-sidebar #sideNav .nav-item.active i,
+body.toggle-app-sidebar #sideNav .nav-item.active .icon{
+  background:#064e3b !important;color:#ffffff !important;fill:#ffffff !important;stroke:#ffffff !important;
+}
+body.toggle-app-sidebar #sideNav .nav-item.active svg *,
+body.toggle-app-sidebar #sideNav .nav-item.active svg path{
+  fill:#ffffff !important;stroke:#ffffff !important;
+}
+
+body.toggle-app-sidebar #sidebarDismissLayer{position:fixed;z-index:1100;top:var(--sidebar-header-height,74px);bottom:0;left:0;right:0;border:0;background:rgba(0,0,0,.35);opacity:0;visibility:hidden;pointer-events:none}
 body.toggle-app-sidebar.sidebar-open #sidebarDismissLayer{opacity:1;visibility:visible;pointer-events:auto}
-body.toggle-app-sidebar .app-main{width:100%;max-width:none;margin:0;padding:20px 22px 40px}
+body.toggle-app-sidebar .app-header{position:fixed;z-index:1300;top:0;left:0;right:0;width:100%;min-height:74px}
 @media(max-width:700px){
  body.toggle-app-sidebar .app-header{min-height:0;padding:4px 5px}
- body.toggle-app-sidebar .app-header .desktop-app-title{font-size:17px}
  body.toggle-app-sidebar .sidebar-toggle-button{display:none}
  body.toggle-app-sidebar .shell-body{padding-top:var(--sidebar-header-height,108px)}
  body.toggle-app-sidebar #sideNav{top:var(--sidebar-header-height,108px);width:min(250px,88vw)}
- body.toggle-app-sidebar .app-main{padding:14px 12px 30px}
 }
 
-/* ===== لايت مود شيك - مش باهت ===== */
-html:not(.dark):not([data-theme="dark"]) body.toggle-app-sidebar,
-html.light body.toggle-app-sidebar,
+/* اللايت مود بس */
+html[data-theme="light"] body.toggle-app-sidebar,
 body.light.toggle-app-sidebar,
-body[data-theme="light"].toggle-app-sidebar{
-  --surface:#ffffff !important;
-  --primary-soft:#dbeafe !important;
-  --primary:#1d4ed8 !important;
-  --text-primary:#0f172a !important;
-  --border:#cbd5e1 !important;
-  background:linear-gradient(180deg,#e0e7ff 0%,#eff6ff 35%,#f8fafc 100%) !important;
-  color:#0f172a !important;
+html.light body.toggle-app-sidebar{background:#dfe9e4 !important}
+html[data-theme="light"] body.toggle-app-sidebar .app-main,
+body.light.toggle-app-sidebar .app-main,
+html.light body.toggle-app-sidebar .app-main{background:#dfe9e4 !important}
+html[data-theme="light"] body.toggle-app-sidebar .app-main > *,
+html[data-theme="light"] body.toggle-app-sidebar .app-main div[class*="card"],
+html[data-theme="light"] body.toggle-app-sidebar .app-main section,
+html[data-theme="light"] body.toggle-app-sidebar input,
+html[data-theme="light"] body.toggle-app-sidebar select,
+body.light.toggle-app-sidebar .app-main > *,
+body.light.toggle-app-sidebar .app-main section,
+body.light.toggle-app-sidebar input{
+  background:#eef3f0 !important;border:1px solid #cbd8d0 !important;box-shadow:0 6px 18px rgba(6,78,59,.12) !important;
 }
-html:not(.dark):not([data-theme="dark"]) body.toggle-app-sidebar .app-header,
-html.light body.toggle-app-sidebar .app-header{
-  background:linear-gradient(90deg,#ffffff 0%,#eff6ff 100%) !important;
-  border-bottom:2px solid #bfdbfe !important;
-  box-shadow:0 4px 20px rgba(29,78,216,.10) !important;
+/* زرار الشهر ووضع الألوان */
+body.toggle-app-sidebar .app-header select,
+body.toggle-app-sidebar .app-header button,
+body.toggle-app-sidebar .app-header input,
+body.toggle-app-sidebar .app-header .month-picker,
+body.toggle-app-sidebar .app-header .theme-toggle,
+body.toggle-app-sidebar .app-header [class*="month"],
+body.toggle-app-sidebar .app-header [class*="theme"],
+body.toggle-app-sidebar .app-header [class*="color"]{
+  background:#ffffff !important;color:#064e3b !important;border:1px solid #a7f3d0 !important;
 }
-html:not(.dark):not([data-theme="dark"]) body.toggle-app-sidebar .app-header *,
-html.light body.toggle-app-sidebar .app-header *{color:#0f172a !important}
-html:not(.dark):not([data-theme="dark"]) body.toggle-app-sidebar .desktop-app-title,
-html.light body.toggle-app-sidebar .desktop-app-title{color:#1d4ed8 !important}
-html:not(.dark):not([data-theme="dark"]) body.toggle-app-sidebar #sideNav,
-html.light body.toggle-app-sidebar #sideNav{
-  background:linear-gradient(180deg,#ffffff 0%,#eff6ff 100%) !important;
-  border-left:1px solid #bfdbfe !important;
-  box-shadow:-10px 0 30px rgba(29,78,216,.12) !important;
+body.toggle-app-sidebar .app-header select option{background:#ffffff !important;color:#064e3b !important}
+body.toggle-app-sidebar .app-header select *,
+body.toggle-app-sidebar .app-header button *{color:#064e3b !important}
+/* ألوان الأيقونات الملونة زي التصميم الأصلي - كل واحدة بلون */
+body.toggle-app-sidebar #sideNav .nav-item svg,
+body.toggle-app-sidebar #sideNav .nav-item img,
+body.toggle-app-sidebar #sideNav .nav-item i,
+body.toggle-app-sidebar #sideNav .nav-item .icon{
+  color:#ffffff !important;
+  fill:#ffffff !important;
+  stroke:#ffffff !important;
+  background-image:none !important;
 }
-html:not(.dark):not([data-theme="dark"]) body.toggle-app-sidebar #sideNav .nav-item,
-html.light body.toggle-app-sidebar #sideNav .nav-item{color:#0f172a !important;background:#ffffff !important;border:1px solid #e2e8f0 !important;box-shadow:0 1px 3px rgba(15,23,42,.05) !important}
-html:not(.dark):not([data-theme="dark"]) body.toggle-app-sidebar #sideNav .nav-item.active,
-html.light body.toggle-app-sidebar #sideNav .nav-item.active{background:#dbeafe !important;color:#1d4ed8 !important;border-color:#93c5fd !important}
-html:not(.dark):not([data-theme="dark"]) body.toggle-app-sidebar .app-main,
-html.light body.toggle-app-sidebar .app-main{background:transparent !important;color:#0f172a !important}
-/* الكروت والبحث في اللايت */
-html:not(.dark):not([data-theme="dark"]) body.toggle-app-sidebar .app-main > *,
-html:not(.dark):not([data-theme="dark"]) body.toggle-app-sidebar input,
-html:not(.dark):not([data-theme="dark"]) body.toggle-app-sidebar .card{
-  background:#ffffff !important;
-  color:#0f172a !important;
-  border-color:#e2e8f0 !important;
-  box-shadow:0 4px 14px rgba(15,23,42,.06) !important;
+body.toggle-app-sidebar #sideNav .nav-item svg *,
+body.toggle-app-sidebar #sideNav .nav-item svg path,
+body.toggle-app-sidebar #sideNav .nav-item svg circle,
+body.toggle-app-sidebar #sideNav .nav-item svg rect{
+  fill:#ffffff !important;
+  stroke:#ffffff !important;
 }
+/* كل أيقونة بلونها */
+body.toggle-app-sidebar #sideNav .nav-item:nth-child(1) svg,
+body.toggle-app-sidebar #sideNav .nav-item:nth-child(1) img,
+body.toggle-app-sidebar #sideNav .nav-item:nth-child(1) i,
+body.toggle-app-sidebar #sideNav .nav-item:nth-child(1) .icon{background:linear-gradient(135deg,#20bf87,#087a5b) !important}
+body.toggle-app-sidebar #sideNav .nav-item:nth-child(2) svg,
+body.toggle-app-sidebar #sideNav .nav-item:nth-child(2) img,
+body.toggle-app-sidebar #sideNav .nav-item:nth-child(2) i,
+body.toggle-app-sidebar #sideNav .nav-item:nth-child(2) .icon{background:linear-gradient(135deg,#ffd34e,#ed8d19) !important}
+body.toggle-app-sidebar #sideNav .nav-item:nth-child(3) svg,
+body.toggle-app-sidebar #sideNav .nav-item:nth-child(3) img,
+body.toggle-app-sidebar #sideNav .nav-item:nth-child(3) i,
+body.toggle-app-sidebar #sideNav .nav-item:nth-child(3) .icon{background:linear-gradient(135deg,#8275ff,#5940c9) !important}
+body.toggle-app-sidebar #sideNav .nav-item:nth-child(4) svg,
+body.toggle-app-sidebar #sideNav .nav-item:nth-child(4) img,
+body.toggle-app-sidebar #sideNav .nav-item:nth-child(4) i,
+body.toggle-app-sidebar #sideNav .nav-item:nth-child(4) .icon{background:linear-gradient(135deg,#54c7ec,#1675d1) !important}
+body.toggle-app-sidebar #sideNav .nav-item:nth-child(5) svg,
+body.toggle-app-sidebar #sideNav .nav-item:nth-child(5) img,
+body.toggle-app-sidebar #sideNav .nav-item:nth-child(5) i,
+body.toggle-app-sidebar #sideNav .nav-item:nth-child(5) .icon{background:linear-gradient(135deg,#ff9e57,#e14c62) !important}
+body.toggle-app-sidebar #sideNav .nav-item:nth-child(6) svg,
+body.toggle-app-sidebar #sideNav .nav-item:nth-child(6) img,
+body.toggle-app-sidebar #sideNav .nav-item:nth-child(6) i,
+body.toggle-app-sidebar #sideNav .nav-item:nth-child(6) .icon{background:linear-gradient(135deg,#37c9b0,#168b9d) !important}
+body.toggle-app-sidebar #sideNav .nav-item:nth-child(7) svg,
+body.toggle-app-sidebar #sideNav .nav-item:nth-child(7) img,
+body.toggle-app-sidebar #sideNav .nav-item:nth-child(7) i,
+body.toggle-app-sidebar #sideNav .nav-item:nth-child(7) .icon{background:linear-gradient(135deg,#e783c1,#aa4c9a) !important}
+body.toggle-app-sidebar #sideNav .nav-item:nth-child(8) svg,
+body.toggle-app-sidebar #sideNav .nav-item:nth-child(8) img,
+body.toggle-app-sidebar #sideNav .nav-item:nth-child(8) i,
+body.toggle-app-sidebar #sideNav .nav-item:nth-child(8) .icon{background:linear-gradient(135deg,#8ca4b8,#526b80) !important}
