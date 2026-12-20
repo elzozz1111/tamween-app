@@ -164,6 +164,10 @@ function onAuthReady() {
   if (authReady) return;
   authReady = true;
   applyRoleVisibility();
+  if (typeof setupOwnerMobileDashboard === "function") setupOwnerMobileDashboard();
+  if (window.matchMedia("(max-width: 768px)").matches) {
+    return;
+  }
   setupMonthSelector();
   refreshAll(false);
   setInterval(function () { if (!document.hidden) refreshAll(true); }, 120000);
