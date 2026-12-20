@@ -8,6 +8,7 @@ let cashierCategory = "all";
 let cashierPayment = "cash";
 let cashierReady = false;
 let cashierExactPayment = true;
+let cashierPaidEntered = false;
 let cashierSuccessTimer = null;
 let cashierProductImage = "";
 
@@ -24,8 +25,9 @@ document.addEventListener("DOMContentLoaded", function () {
   document.getElementById("cashierProductGrid").addEventListener("click", handleCashierProductClick);
   document.getElementById("cashierCartItems").addEventListener("click", handleCashierCartClick);
   document.getElementById("cashierDiscount").addEventListener("input", renderCashierTotals);
-  document.getElementById("cashierPaid").addEventListener("input", function () {
+  document.getElementById("cashierPaid").addEventListener("input", function (event) {
     cashierExactPayment = false;
+    cashierPaidEntered = event.currentTarget.value.trim() !== "";
     renderCashierTotals();
   });
   document.getElementById("cashierQuickAmounts").addEventListener("click", handleCashierQuickAmount);
@@ -49,6 +51,8 @@ document.addEventListener("DOMContentLoaded", function () {
   });
   window.addEventListener("afterprint", function () {
     document.body.classList.remove("cashier-print-mode");
+    const pageStyle = document.getElementById("cashierPrintPageStyle");
+    if (pageStyle) pageStyle.remove();
   });
 });
 
@@ -328,6 +332,7 @@ function handleCashierQuickAmount(event) {
   const button = event.target.closest("[data-amount]");
   if (!button) return;
   const input = document.getElementById("cashierPaid");
+  cashierPaidEntered = true;
   if (button.dataset.amount === "exact") {
     cashierExactPayment = true;
     input.value = String(getCashierTotals().total);
@@ -342,6 +347,7 @@ function clearCashierCart() {
   if (!cashierCart.length || !window.confirm("هل تريد مسح جميع المنتجات من الفاتورة؟")) return;
   cashierCart = [];
   cashierExactPayment = true;
+  cashierPaidEntered = false;
   document.getElementById("cashierDiscount").value = "0";
   renderCashierCart();
 }
@@ -501,6 +507,7 @@ function completeCashierSale() {
   cashierData = next;
   cashierCart = [];
   cashierExactPayment = true;
+  cashierPaidEntered = false;
   setCashierPayment("cash");
   document.getElementById("cashierDiscount").value = "0";
   renderCashier();
@@ -525,7 +532,24 @@ function printCashierInvoice() {
     showToast("تحقق من قيمة الخصم قبل الطباعة.", true);
     return;
   }
-  const paid = Number(document.getElementById("cashierPaid").value || 0);
+  const paidInput = document.getElementById("cashierPaid");
+  if (!cashierPaidEntered) {
+    const enteredAmount = window.prompt("أدخل المبلغ المدفوع قبل طباعة الفاتورة:", "");
+    if (enteredAmount === null) return;
+    if (!enteredAmount.trim() || !Number.isFinite(Number(enteredAmount))) {
+      showToast("أدخل مبلغاً صحيحاً قبل الطباعة.", true);
+      return;
+    }
+    paidInput.value = String(Number(enteredAmount));
+    cashierExactPayment = false;
+    cashierPaidEntered = true;
+    renderCashierTotals();
+  }
+  const paid = Number(paidInput.value);
+  if (!Number.isFinite(paid) || paid < 0 || (cashierPayment !== "credit" && paid < totals.total)) {
+    showToast("المبلغ المدفوع أقل من إجمالي الفاتورة.", true);
+    return;
+  }
   const sale = {
     date: new Intl.DateTimeFormat("ar-EG", { dateStyle: "medium", timeZone: "Africa/Cairo" }).format(new Date()),
     time: new Intl.DateTimeFormat("ar-EG", { timeStyle: "short", timeZone: "Africa/Cairo" }).format(new Date()),
@@ -538,6 +562,7 @@ function printCashierInvoice() {
     total: totals.total,
     paid: paid,
     change: Math.max(0, paid - totals.total),
+    balanceDue: cashierPayment === "credit" ? Math.max(0, totals.total - paid) : 0,
     payment: CASHIER_PAYMENT_LABELS[cashierPayment]
   };
   printCashierSale(sale);
@@ -568,8 +593,17 @@ function printCashierSale(sale) {
   appendReceiptText(receipt, "p", "الخصم: " + formatCashierMoney(sale.discount));
   appendReceiptText(receipt, "p", "المدفوع: " + formatCashierMoney(sale.paid));
   appendReceiptText(receipt, "h2", "الإجمالي: " + formatCashierMoney(sale.total));
-  appendReceiptText(receipt, "p", "الباقي: " + formatCashierMoney(sale.change));
+  const remainingLabel = sale.payment === CASHIER_PAYMENT_LABELS.credit ? "المتبقي عليه: " : "الباقي: ";
+  const remainingAmount = sale.payment === CASHIER_PAYMENT_LABELS.credit ? sale.balanceDue : sale.change;
+  appendReceiptText(receipt, "p", remainingLabel + formatCashierMoney(remainingAmount));
+  const existingPageStyle = document.getElementById("cashierPrintPageStyle");
+  if (existingPageStyle) existingPageStyle.remove();
   document.body.classList.add("cashier-print-mode");
+  const pageHeight = Math.max(40, Math.ceil(receipt.getBoundingClientRect().height * 25.4 / 96 + 2));
+  const pageStyle = document.createElement("style");
+  pageStyle.id = "cashierPrintPageStyle";
+  pageStyle.textContent = "@page { size: 80mm " + pageHeight + "mm; margin: 0; }";
+  document.head.appendChild(pageStyle);
   window.setTimeout(function () { window.print(); }, 80);
 }
 
