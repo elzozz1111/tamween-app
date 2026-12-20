@@ -40,6 +40,8 @@ const toast = document.getElementById("toast");
 
 document.addEventListener("DOMContentLoaded", function () {
   updateActiveYearLabel();
+  setupMobileDrawer();
+  setupMobileHomeDashboard();
   document.getElementById("logoutBtn").addEventListener("click", logout);
   document.getElementById("shopCodeSubmit").addEventListener("click", submitShopCode);
   searchInput.addEventListener("input", handleSearch);
@@ -64,10 +66,6 @@ document.addEventListener("DOMContentLoaded", function () {
       return;
     }
     if (session.role !== "owner") return;
-    if (moduleButton.dataset.shopTitle === "الأسماء") {
-      switchScreen("names");
-      return;
-    }
     if (moduleButton.dataset.shopTitle === "المخزون" || moduleButton.dataset.shopTitle === "السلع") {
       document.getElementById("shopModuleList").classList.add("hidden");
       document.getElementById("shopPlaceholder").classList.add("hidden");
@@ -117,6 +115,218 @@ function navClick(e) {
   if (btn) switchScreen(btn.dataset.screen);
 }
 
+function setupMobileDrawer() {
+  if (!window.matchMedia("(max-width: 768px)").matches) return;
+  const menuButton = document.getElementById("mobileMenuButton");
+  const closeButton = document.getElementById("mobileDrawerClose");
+  const backdrop = document.getElementById("mobileDrawerBackdrop");
+  const titleButton = document.getElementById("mobileAppTitle");
+  if (!menuButton || !closeButton || !backdrop) return;
+
+  renderMobileDrawer();
+  menuButton.addEventListener("click", openMobileDrawer);
+  closeButton.addEventListener("click", closeMobileDrawer);
+  backdrop.addEventListener("click", closeMobileDrawer);
+  titleButton.addEventListener("click", function () {
+    closeMobileDrawer();
+    switchScreen("home");
+  });
+  document.getElementById("mobileDrawerNav").addEventListener("click", function (event) {
+    const button = event.target.closest("[data-screen]");
+    if (!button) return;
+    closeMobileDrawer();
+    switchScreen(button.dataset.screen);
+  });
+  window.addEventListener("keydown", function (event) {
+    if (event.key === "Escape") closeMobileDrawer();
+  });
+}
+
+function renderMobileDrawer() {
+  const nav = document.getElementById("mobileDrawerNav");
+  if (!nav) return;
+  nav.replaceChildren();
+  NAV_ITEMS.forEach(function (item) {
+    if (item.ownerOnly && session.role !== "owner") return;
+    const button = document.createElement("button");
+    button.type = "button";
+    button.dataset.screen = item.id;
+    button.className = "mobile-drawer-item" + (item.id === currentScreen ? " active" : "");
+    button.innerHTML = item.icon + "<span>" + item.label + "</span>";
+    nav.appendChild(button);
+  });
+}
+
+function openMobileDrawer() {
+  const drawer = document.getElementById("mobileDrawer");
+  const backdrop = document.getElementById("mobileDrawerBackdrop");
+  const button = document.getElementById("mobileMenuButton");
+  drawer.classList.add("open");
+  drawer.setAttribute("aria-hidden", "false");
+  backdrop.classList.remove("hidden");
+  button.setAttribute("aria-expanded", "true");
+  document.body.classList.add("drawer-open");
+  renderMobileDrawer();
+}
+
+function closeMobileDrawer() {
+  const drawer = document.getElementById("mobileDrawer");
+  const backdrop = document.getElementById("mobileDrawerBackdrop");
+  const button = document.getElementById("mobileMenuButton");
+  if (!drawer || !backdrop || !button) return;
+  drawer.classList.remove("open");
+  drawer.setAttribute("aria-hidden", "true");
+  backdrop.classList.add("hidden");
+  button.setAttribute("aria-expanded", "false");
+  document.body.classList.remove("drawer-open");
+}
+
+function setupMobileHomeDashboard() {
+  if (!window.matchMedia("(max-width: 768px)").matches) return;
+  document.getElementById("mobileHomeRefresh").addEventListener("click", renderMobileHomeDashboard);
+  document.getElementById("mobileExpenseToggle").addEventListener("click", function () {
+    document.getElementById("mobileExpenseForm").classList.toggle("hidden");
+  });
+  document.getElementById("mobileExpenseCancel").addEventListener("click", function () {
+    document.getElementById("mobileExpenseForm").classList.add("hidden");
+  });
+  document.getElementById("mobileExpenseForm").addEventListener("submit", saveMobileHomeExpense);
+  window.addEventListener("storage", function (event) {
+    if (event.key === "tamweenCashierLocalV1") renderMobileHomeDashboard();
+  });
+  renderMobileHomeDashboard();
+}
+
+function mobileDateKey(value) {
+  const parts = new Intl.DateTimeFormat("en", {
+    timeZone: "Africa/Cairo", year: "numeric", month: "2-digit", day: "2-digit"
+  }).formatToParts(new Date(value));
+  const result = {};
+  parts.forEach(function (part) { result[part.type] = part.value; });
+  return result.year + "-" + result.month + "-" + result.day;
+}
+
+function mobileMoney(value) {
+  return new Intl.NumberFormat("ar-EG", {
+    style: "currency", currency: "EGP", maximumFractionDigits: 2
+  }).format(Number(value) || 0).replace("EGP", "ج.م");
+}
+
+function mobileTime(value) {
+  return new Intl.DateTimeFormat("ar-EG", {
+    timeStyle: "short", timeZone: "Africa/Cairo"
+  }).format(new Date(value));
+}
+
+function renderMobileHomeDashboard() {
+  if (!window.matchMedia("(max-width: 768px)").matches) return;
+  let data;
+  try {
+    data = JSON.parse(localStorage.getItem("tamweenCashierLocalV1") || "null");
+  } catch (error) {
+    data = null;
+  }
+  if (!data || !Array.isArray(data.products) || !Array.isArray(data.sales)) {
+    document.getElementById("mobileSalesTotal").textContent = "تعذر القراءة";
+    document.getElementById("mobileNetTotal").textContent = "تعذر القراءة";
+    return;
+  }
+  const today = mobileDateKey(new Date());
+  const todaySales = data.sales.filter(function (sale) { return mobileDateKey(sale.dateTime) === today; });
+  const validSales = todaySales.filter(function (sale) {
+    return sale.type !== "refund" && sale.status !== "cancelled";
+  });
+  const salesTotal = validSales.reduce(function (sum, sale) { return sum + (Number(sale.total) || 0); }, 0);
+  const returnsTotal = todaySales.reduce(function (sum, sale) {
+    return sale.type === "refund" ? sum + Math.abs(Number(sale.total) || 0) : sum;
+  }, 0);
+  const expenses = Array.isArray(data.expenses) ? data.expenses.filter(function (expense) {
+    return mobileDateKey(expense.dateTime) === today;
+  }) : [];
+  const expensesTotal = expenses.reduce(function (sum, expense) { return sum + (Number(expense.amount) || 0); }, 0);
+
+  document.getElementById("mobileSalesTotal").textContent = mobileMoney(salesTotal);
+  document.getElementById("mobileInvoiceCount").textContent = validSales.length + " فاتورة";
+  document.getElementById("mobileNetTotal").textContent = mobileMoney(salesTotal - returnsTotal - expensesTotal);
+
+  const invoiceBox = document.getElementById("mobileRecentInvoices");
+  invoiceBox.replaceChildren();
+  const recent = validSales.slice().sort(function (a, b) {
+    return new Date(b.dateTime).getTime() - new Date(a.dateTime).getTime();
+  }).slice(0, 10);
+  if (!recent.length) {
+    invoiceBox.innerHTML = '<div class="mobile-home-empty">لا توجد فواتير اليوم.</div>';
+  } else {
+    recent.forEach(function (sale) {
+      const row = document.createElement("div");
+      row.className = "mobile-invoice-row";
+      row.innerHTML = "<strong></strong><span></span><b></b>";
+      row.querySelector("strong").textContent = sale.invoiceNumber || "—";
+      row.querySelector("span").textContent = mobileTime(sale.dateTime);
+      row.querySelector("b").textContent = mobileMoney(sale.total);
+      invoiceBox.appendChild(row);
+    });
+  }
+
+  const lowStock = data.products.filter(function (product) {
+    return Number.isInteger(product.stock) && product.stock < 5;
+  }).sort(function (a, b) { return a.stock - b.stock; });
+  document.getElementById("mobileLowStockCount").textContent = String(lowStock.length);
+  const lowBox = document.getElementById("mobileLowStockList");
+  lowBox.replaceChildren();
+  if (!lowStock.length) {
+    lowBox.innerHTML = '<div class="mobile-home-empty">لا توجد اصناف منخفضة.</div>';
+  } else {
+    lowStock.forEach(function (product) {
+      const row = document.createElement("div");
+      row.className = "mobile-low-stock-row";
+      row.innerHTML = "<span></span><strong></strong>";
+      row.querySelector("span").textContent = product.name;
+      row.querySelector("strong").textContent = product.stock + " قطعة";
+      lowBox.appendChild(row);
+    });
+  }
+}
+
+function saveMobileHomeExpense(event) {
+  event.preventDefault();
+  const name = document.getElementById("mobileExpenseName").value.trim();
+  const amount = Number(document.getElementById("mobileExpenseAmount").value);
+  if (!name || !Number.isFinite(amount) || amount <= 0) {
+    showToast("أدخل اسم المصروف ومبلغاً صحيحاً.", true);
+    return;
+  }
+  let data;
+  try {
+    data = JSON.parse(localStorage.getItem("tamweenCashierLocalV1") || "null");
+  } catch (error) {
+    data = null;
+  }
+  if (!data || !Array.isArray(data.products) || !Array.isArray(data.sales)) {
+    showToast("تعذر قراءة بيانات الكاشير.", true);
+    return;
+  }
+  data.expenses = Array.isArray(data.expenses) ? data.expenses : [];
+  data.expenses.push({
+    id: "expense-" + Date.now().toString(36),
+    name: name,
+    amount: amount,
+    dateTime: new Date().toISOString(),
+    cashier: session.name || "صاحب المحل"
+  });
+  try {
+    localStorage.setItem("tamweenCashierLocalV1", JSON.stringify(data));
+  } catch (error) {
+    showToast("تعذر الحفظ على هذا الجهاز.", true);
+    return;
+  }
+  document.getElementById("mobileExpenseName").value = "";
+  document.getElementById("mobileExpenseAmount").value = "";
+  document.getElementById("mobileExpenseForm").classList.add("hidden");
+  renderMobileHomeDashboard();
+  showToast("تم تسجيل المصروف.");
+}
+
 function renderNav() {
   const isOwner = session.role === "owner";
   ["sideNav", "bottomNav"].forEach(function (id) {
@@ -138,6 +348,7 @@ function markActiveNav() {
   document.querySelectorAll(".nav-item").forEach(function (b) {
     b.classList.toggle("active", b.dataset.screen === currentScreen);
   });
+  if (typeof renderMobileDrawer === "function") renderMobileDrawer();
 }
 
 function switchScreen(id) {
@@ -152,6 +363,7 @@ function switchScreen(id) {
     document.getElementById("screen-" + s).classList.toggle("hidden", s !== id);
   });
   markActiveNav();
+  if (id === "home" && typeof renderMobileHomeDashboard === "function") renderMobileHomeDashboard();
   if (id === "names" && typeof namesScreenOpened === "function") namesScreenOpened();
   if (id === "dash" && typeof dashScreenOpened === "function") dashScreenOpened();
   if (id === "archive" && typeof archiveScreenOpened === "function") archiveScreenOpened();
@@ -292,6 +504,7 @@ function onAuthReady() {
 
 function refreshAll(silent) {
   loadNames(silent);
+  if (typeof renderMobileHomeDashboard === "function") renderMobileHomeDashboard();
   if (currentScreen === "dash" && typeof loadDashboard === "function") loadDashboard();
   if (currentScreen === "remain" && typeof loadRemainingPage === "function") loadRemainingPage();
   if (currentScreen === "names" && typeof namesDataRefreshed === "function") namesDataRefreshed();

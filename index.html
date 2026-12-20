@@ -12,7 +12,7 @@
     <link rel="icon" href="icon.svg" type="image/svg+xml">
     <link rel="apple-touch-icon" href="icon.svg">
     <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Tajawal:wght@700;800;900&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="styles.css?v=13">
+    <link rel="stylesheet" href="styles.css?v=14">
 </head>
 <body>
 
@@ -36,7 +36,13 @@
     <div id="appShell" class="hidden">
         <header class="app-header">
             <div class="header-content">
-                <h1>ضرب البطاقات</h1>
+                <div class="mobile-header-title">
+                    <button id="mobileMenuButton" class="mobile-menu-button" type="button" aria-label="فتح القائمة" aria-expanded="false">
+                        <span></span><span></span><span></span>
+                    </button>
+                    <button id="mobileAppTitle" class="mobile-app-title" type="button">ضرب البطاقات</button>
+                </div>
+                <h1 class="desktop-app-title">ضرب البطاقات</h1>
                 <div class="header-actions">
                     <button id="themeToggle" class="icon-btn" type="button" title="تغيير الوضع" aria-label="تغيير الوضع">🌙</button>
                     <select id="themeSelect" class="month-select" title="وضع الألوان" aria-label="وضع الألوان">
@@ -58,12 +64,62 @@
             </div>
         </header>
 
+        <aside id="mobileDrawer" class="mobile-drawer" aria-hidden="true">
+            <div class="mobile-drawer-panel">
+                <div class="mobile-drawer-heading">
+                    <strong>القائمة</strong>
+                    <button id="mobileDrawerClose" class="mobile-drawer-close" type="button" aria-label="إغلاق القائمة">×</button>
+                </div>
+                <nav id="mobileDrawerNav" class="mobile-drawer-nav"></nav>
+            </div>
+        </aside>
+        <button id="mobileDrawerBackdrop" class="mobile-drawer-backdrop hidden" type="button" aria-label="إغلاق القائمة"></button>
+
         <div class="shell-body">
             <nav id="sideNav" class="side-nav"></nav>
 
             <main class="app-main">
                 <!-- Home -->
                 <section id="screen-home">
+                    <div id="mobileHomeDashboard" class="mobile-home-dashboard" aria-label="ملخص اليوم">
+                        <div class="mobile-home-summary">
+                            <article class="mobile-home-card">
+                                <span>مبيعات اليوم</span>
+                                <strong id="mobileSalesTotal">0 ج.م</strong>
+                                <small id="mobileInvoiceCount">0 فاتورة</small>
+                            </article>
+                            <article class="mobile-home-card is-net">
+                                <span>صافي اليوم</span>
+                                <strong id="mobileNetTotal">0 ج.م</strong>
+                                <small>بعد المرتجع والمصاريف</small>
+                            </article>
+                        </div>
+                        <article class="mobile-home-section">
+                            <div class="mobile-home-section-heading">
+                                <h2>آخر الفواتير اليوم</h2>
+                                <button id="mobileHomeRefresh" type="button">تحديث</button>
+                            </div>
+                            <div id="mobileRecentInvoices" class="mobile-recent-invoices"></div>
+                        </article>
+                        <article class="mobile-home-section">
+                            <div class="mobile-home-section-heading">
+                                <h2>اصناف هتخلص</h2>
+                                <span id="mobileLowStockCount" class="mobile-low-count">0</span>
+                            </div>
+                            <div id="mobileLowStockList" class="mobile-low-stock-list"></div>
+                        </article>
+                        <button id="mobileExpenseToggle" class="mobile-expense-toggle" type="button">+ إضافة مصروف سريع</button>
+                        <form id="mobileExpenseForm" class="mobile-expense-form hidden">
+                            <label for="mobileExpenseName">اسم المصروف</label>
+                            <input id="mobileExpenseName" class="field" maxlength="100" placeholder="مثال: مواصلات" required>
+                            <label for="mobileExpenseAmount">المبلغ (ج.م)</label>
+                            <input id="mobileExpenseAmount" class="field" type="number" min="0.01" step="0.01" inputmode="decimal" required>
+                            <div class="mobile-expense-actions">
+                                <button class="btn btn-primary" type="submit">تسجيل المصروف</button>
+                                <button id="mobileExpenseCancel" class="btn btn-outline" type="button">إلغاء</button>
+                            </div>
+                        </form>
+                    </div>
                     <div id="yearWarning" class="warning-banner hidden"></div>
                     <div class="search-container">
                         <div class="search-box">
@@ -161,7 +217,6 @@
                         <button class="panel-card shop-module-card" type="button" data-shop-title="الكاشير">🛒 الكاشير</button>
                         <button class="panel-card shop-module-card owner-only" type="button" data-shop-title="المخزون">📦 المخزون</button>
                         <button class="panel-card shop-module-card owner-only" type="button" data-shop-title="السلع">🧺 السلع</button>
-                        <button class="panel-card shop-module-card owner-only" type="button" data-shop-title="الأسماء">👥 الأسماء</button>
                         <button class="panel-card shop-module-card owner-only" type="button" data-shop-title="المبيعات">📊 المبيعات</button>
                         <button class="panel-card shop-module-card owner-only" type="button" data-shop-title="طباعة الأكواد">🏷️ طباعة الأكواد</button>
                     </div>
