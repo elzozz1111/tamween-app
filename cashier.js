@@ -666,7 +666,7 @@ function resumeSuspendedOrder(orderId) {
 }
 
 function openProductForm() {
-  if (!requireCashierAdmin()) return;
+  if (!(typeof session !== "undefined" && session.role === "owner") && !requireCashierAdmin()) return;
   document.getElementById("shopProductForm").reset();
   cashierProductImage = "";
   document.getElementById("shopProductImagePreview").classList.add("hidden");
@@ -740,7 +740,8 @@ function compressProductImage(file) {
 
 function saveCashierProduct(event) {
   event.preventDefault();
-  if (!cashierData || !requireCashierAdmin()) return;
+  if (!cashierData) return;
+  if (!(typeof session !== "undefined" && session.role === "owner") && !requireCashierAdmin()) return;
   const name = document.getElementById("shopProductName").value.trim();
   const price = Number(document.getElementById("shopProductPrice").value);
   let barcode = document.getElementById("shopProductBarcode").value.trim();

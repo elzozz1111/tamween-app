@@ -50,8 +50,13 @@ document.addEventListener("DOMContentLoaded", function () {
     const moduleButton = event.target.closest("[data-shop-title]");
     if (!moduleButton) return;
     if (moduleButton.dataset.shopTitle === "الكاشير") {
+      if (window.matchMedia("(max-width: 768px)").matches) {
+        showToast("شاشة الكاشير متاحة على الكمبيوتر فقط.", true);
+        return;
+      }
       document.getElementById("shopModuleList").classList.add("hidden");
       document.getElementById("shopPlaceholder").classList.add("hidden");
+      document.getElementById("shopManagementView").classList.add("hidden");
       document.getElementById("cashierView").classList.remove("hidden");
       document.querySelector(".shell-body").classList.add("cashier-active");
       document.querySelector(".app-main").classList.add("cashier-active");
@@ -59,9 +64,23 @@ document.addEventListener("DOMContentLoaded", function () {
       return;
     }
     if (session.role !== "owner") return;
+    if (moduleButton.dataset.shopTitle === "الأسماء") {
+      switchScreen("names");
+      return;
+    }
+    if (moduleButton.dataset.shopTitle === "المخزون" || moduleButton.dataset.shopTitle === "السلع") {
+      document.getElementById("shopModuleList").classList.add("hidden");
+      document.getElementById("shopPlaceholder").classList.add("hidden");
+      document.getElementById("shopManagementView").classList.remove("hidden");
+      document.getElementById("shopManagementTitle").textContent =
+        moduleButton.dataset.shopTitle === "المخزون" ? "إدارة المخزون والأسعار" : "إدارة السلع";
+      openShopProductManagement();
+      return;
+    }
     document.getElementById("shopModuleTitle").textContent = moduleButton.dataset.shopTitle;
     document.getElementById("shopModuleList").classList.add("hidden");
     document.getElementById("shopPlaceholder").classList.remove("hidden");
+    document.getElementById("shopManagementView").classList.add("hidden");
   });
   document.getElementById("cashierBack").addEventListener("click", function () {
     if (typeof cashierClose === "function") cashierClose();
@@ -74,6 +93,12 @@ document.addEventListener("DOMContentLoaded", function () {
     document.getElementById("shopPlaceholder").classList.add("hidden");
     document.getElementById("shopModuleList").classList.remove("hidden");
   });
+  document.getElementById("shopManagementBack").addEventListener("click", function () {
+    document.getElementById("shopManagementView").classList.add("hidden");
+    document.getElementById("shopModuleList").classList.remove("hidden");
+  });
+  document.getElementById("shopAddProductBtn").addEventListener("click", openProductForm);
+  document.getElementById("shopProductManagementList").addEventListener("click", handleShopProductManagementClick);
   document.getElementById("modalCancel").addEventListener("click", function () {
     document.getElementById("modalOverlay").classList.add("hidden");
     modalCallback = null;
@@ -143,6 +168,98 @@ function applyRoleVisibility() {
   renderNav();
 }
 
+function openShopProductManagement() {
+  if (typeof loadCashierData !== "function") return;
+  try {
+    if (typeof cashierData === "undefined" || !cashierData) cashierData = loadCashierData();
+  } catch (error) {
+    console.error("Could not open shop product management.", error);
+    showToast("تعذر قراءة بيانات المحل.", true);
+    return;
+  }
+  renderShopProductManagement();
+}
+
+function renderShopProductManagement() {
+  const list = document.getElementById("shopProductManagementList");
+  if (!list || typeof cashierData === "undefined" || !cashierData) return;
+  list.replaceChildren();
+  if (!cashierData.products.length) {
+    const empty = document.createElement("div");
+    empty.className = "shop-product-empty";
+    empty.textContent = "لا توجد منتجات مضافة.";
+    list.appendChild(empty);
+    return;
+  }
+  cashierData.products.slice().sort(function (a, b) {
+    return a.name.localeCompare(b.name, "ar");
+  }).forEach(function (product) {
+    const row = document.createElement("div");
+    row.className = "shop-product-management-row";
+    row.dataset.productId = product.id;
+
+    const name = document.createElement("strong");
+    name.className = "shop-product-management-name";
+    name.textContent = product.name;
+
+    const priceLabel = document.createElement("label");
+    priceLabel.textContent = "السعر";
+    const price = document.createElement("input");
+    price.className = "field";
+    price.type = "number";
+    price.min = "0.01";
+    price.step = "0.01";
+    price.inputMode = "decimal";
+    price.dataset.field = "price";
+    price.value = String(product.price);
+    priceLabel.appendChild(price);
+
+    const stockLabel = document.createElement("label");
+    stockLabel.textContent = "المخزون";
+    const stock = document.createElement("input");
+    stock.className = "field";
+    stock.type = "number";
+    stock.min = "0";
+    stock.step = "1";
+    stock.inputMode = "numeric";
+    stock.dataset.field = "stock";
+    stock.value = String(product.stock);
+    stockLabel.appendChild(stock);
+
+    const save = document.createElement("button");
+    save.type = "button";
+    save.className = "btn btn-primary";
+    save.dataset.shopProductSave = product.id;
+    save.textContent = "حفظ";
+    row.append(name, priceLabel, stockLabel, save);
+    list.appendChild(row);
+  });
+}
+
+function handleShopProductManagementClick(event) {
+  const button = event.target.closest("[data-shop-product-save]");
+  if (!button) return;
+  if (typeof cashierData === "undefined" || !cashierData) return;
+  const row = button.closest("[data-product-id]");
+  const product = cashierData.products.find(function (item) { return item.id === button.dataset.shopProductSave; });
+  if (!row || !product) return;
+  const price = Number(row.querySelector('[data-field="price"]').value);
+  const stock = Number(row.querySelector('[data-field="stock"]').value);
+  if (!Number.isFinite(price) || price <= 0 || !Number.isInteger(stock) || stock < 0) {
+    showToast("أدخل سعراً وكمية مخزون صحيحة.", true);
+    return;
+  }
+  const next = Object.assign({}, cashierData, {
+    products: cashierData.products.map(function (item) {
+      return item.id === product.id ? Object.assign({}, item, { price: price, stock: stock }) : item;
+    })
+  });
+  if (!saveCashierData(next)) return;
+  cashierData = next;
+  renderShopProductManagement();
+  showToast("تم تحديث السعر والمخزون.");
+}
+
 let modalCallback = null;
 function confirmDialog(text, onOk, okLabel) {
   document.getElementById("modalText").textContent = text;
@@ -164,10 +281,6 @@ function onAuthReady() {
   if (authReady) return;
   authReady = true;
   applyRoleVisibility();
-  if (typeof setupOwnerMobileDashboard === "function") setupOwnerMobileDashboard();
-  if (window.matchMedia("(max-width: 768px)").matches) {
-    return;
-  }
   setupMonthSelector();
   refreshAll(false);
   setInterval(function () { if (!document.hidden) refreshAll(true); }, 120000);

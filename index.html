@@ -12,7 +12,7 @@
     <link rel="icon" href="icon.svg" type="image/svg+xml">
     <link rel="apple-touch-icon" href="icon.svg">
     <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Tajawal:wght@700;800;900&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="styles.css?v=12">
+    <link rel="stylesheet" href="styles.css?v=13">
 </head>
 <body>
 
@@ -161,8 +161,17 @@
                         <button class="panel-card shop-module-card" type="button" data-shop-title="الكاشير">🛒 الكاشير</button>
                         <button class="panel-card shop-module-card owner-only" type="button" data-shop-title="المخزون">📦 المخزون</button>
                         <button class="panel-card shop-module-card owner-only" type="button" data-shop-title="السلع">🧺 السلع</button>
+                        <button class="panel-card shop-module-card owner-only" type="button" data-shop-title="الأسماء">👥 الأسماء</button>
                         <button class="panel-card shop-module-card owner-only" type="button" data-shop-title="المبيعات">📊 المبيعات</button>
                         <button class="panel-card shop-module-card owner-only" type="button" data-shop-title="طباعة الأكواد">🏷️ طباعة الأكواد</button>
+                    </div>
+                    <div id="shopManagementView" class="panel-card hidden">
+                        <div class="shop-placeholder-heading">
+                            <h3 id="shopManagementTitle" class="panel-title"></h3>
+                            <button id="shopManagementBack" class="btn btn-outline" type="button">رجوع</button>
+                        </div>
+                        <button id="shopAddProductBtn" class="btn btn-primary" type="button">➕ إضافة منتج</button>
+                        <div id="shopProductManagementList" class="shop-product-management-list"></div>
                     </div>
                     <div id="shopPlaceholder" class="panel-card hidden">
                         <div class="shop-placeholder-heading">
@@ -393,64 +402,6 @@
 
         <nav id="bottomNav" class="bottom-nav"></nav>
 
-        <main id="ownerMobileDashboard" class="owner-mobile-dashboard hidden" aria-label="لوحة صاحب المحل">
-            <header class="owner-mobile-header">
-                <div>
-                    <p>لوحة صاحب المحل</p>
-                    <h1>ملخص اليوم</h1>
-                </div>
-                <button id="ownerMobileLogout" class="owner-mobile-icon-button" type="button" aria-label="تسجيل الخروج">خروج</button>
-            </header>
-
-            <section class="owner-mobile-summary" aria-label="ملخص المبيعات">
-                <article class="owner-mobile-card owner-mobile-sales">
-                    <span>مبيعات اليوم</span>
-                    <strong id="ownerMobileSalesTotal">0 ج.م</strong>
-                    <small id="ownerMobileInvoiceCount">0 فاتورة</small>
-                </article>
-                <article class="owner-mobile-card owner-mobile-net">
-                    <span>صافي اليوم</span>
-                    <strong id="ownerMobileNetTotal">0 ج.م</strong>
-                    <small>بعد المرتجع والمصاريف</small>
-                </article>
-            </section>
-
-            <section class="owner-mobile-card owner-mobile-section">
-                <div class="owner-mobile-section-heading">
-                    <h2>آخر 10 فواتير</h2>
-                    <button id="ownerMobileRefresh" class="owner-mobile-icon-button" type="button">تحديث</button>
-                </div>
-                <div id="ownerMobileInvoices" class="owner-mobile-invoices"></div>
-            </section>
-
-            <section class="owner-mobile-card owner-mobile-section">
-                <div class="owner-mobile-section-heading">
-                    <h2>اصناف هتخلص</h2>
-                    <span id="ownerMobileLowCount" class="owner-mobile-count">0</span>
-                </div>
-                <div id="ownerMobileLowStock" class="owner-mobile-low-stock"></div>
-            </section>
-
-            <button id="ownerMobileExpenseToggle" class="owner-mobile-expense-button" type="button">+ إضافة مصروف سريع</button>
-            <form id="ownerMobileExpenseForm" class="owner-mobile-expense-form hidden">
-                <label for="ownerMobileExpenseName">اسم المصروف</label>
-                <input id="ownerMobileExpenseName" class="field" maxlength="100" placeholder="مثال: مواصلات" required>
-                <label for="ownerMobileExpenseAmount">المبلغ (ج.م)</label>
-                <input id="ownerMobileExpenseAmount" class="field" type="number" min="0.01" step="0.01" inputmode="decimal" required>
-                <div class="owner-mobile-expense-actions">
-                    <button class="btn btn-primary" type="submit">تسجيل المصروف</button>
-                    <button id="ownerMobileExpenseCancel" class="btn btn-outline" type="button">إلغاء</button>
-                </div>
-            </form>
-        </main>
-
-        <main id="mobileRestrictedDashboard" class="mobile-restricted-dashboard hidden">
-            <div class="mobile-restricted-card">
-                <h1>لوحة صاحب المحل</h1>
-                <p>واجهة الموبايل متاحة لصاحب المحل فقط.</p>
-                <button id="mobileRestrictedLogout" class="btn btn-outline" type="button">تسجيل الخروج</button>
-            </div>
-        </main>
     </div>
 
     <div id="modalOverlay" class="modal-overlay hidden">
@@ -553,7 +504,6 @@
     <script src="search.js"></script>
     <script src="ui.js?v=2"></script>
     <script src="cashier.js"></script>
-    <script src="mobile-dashboard.js"></script>
     <script src="names.js"></script>
     <script src="dashboard.js?v=2"></script>
     <script src="year-archive-page.js"></script>
