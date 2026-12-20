@@ -42,6 +42,7 @@ document.addEventListener("DOMContentLoaded", function () {
   updateActiveYearLabel();
   setupMobileDrawer();
   setupMobileHomeDashboard();
+  setupMobileDashboardDetails();
   document.getElementById("logoutBtn").addEventListener("click", logout);
   document.getElementById("shopCodeSubmit").addEventListener("click", submitShopCode);
   searchInput.addEventListener("input", handleSearch);
@@ -59,6 +60,7 @@ document.addEventListener("DOMContentLoaded", function () {
       document.getElementById("shopModuleList").classList.add("hidden");
       document.getElementById("shopPlaceholder").classList.add("hidden");
       document.getElementById("shopManagementView").classList.add("hidden");
+      document.getElementById("shopMobileSummaryView").classList.add("hidden");
       document.getElementById("cashierView").classList.remove("hidden");
       document.querySelector(".shell-body").classList.add("cashier-active");
       document.querySelector(".app-main").classList.add("cashier-active");
@@ -66,10 +68,19 @@ document.addEventListener("DOMContentLoaded", function () {
       return;
     }
     if (session.role !== "owner") return;
+    if (moduleButton.dataset.shopTitle === "ملخص اليوم") {
+      document.getElementById("shopModuleList").classList.add("hidden");
+      document.getElementById("shopPlaceholder").classList.add("hidden");
+      document.getElementById("shopManagementView").classList.add("hidden");
+      document.getElementById("shopMobileSummaryView").classList.remove("hidden");
+      renderMobileShopSummary();
+      return;
+    }
     if (moduleButton.dataset.shopTitle === "المخزون" || moduleButton.dataset.shopTitle === "السلع") {
       document.getElementById("shopModuleList").classList.add("hidden");
       document.getElementById("shopPlaceholder").classList.add("hidden");
       document.getElementById("shopManagementView").classList.remove("hidden");
+      document.getElementById("shopMobileSummaryView").classList.add("hidden");
       document.getElementById("shopManagementTitle").textContent =
         moduleButton.dataset.shopTitle === "المخزون" ? "إدارة المخزون والأسعار" : "إدارة السلع";
       openShopProductManagement();
@@ -79,6 +90,7 @@ document.addEventListener("DOMContentLoaded", function () {
     document.getElementById("shopModuleList").classList.add("hidden");
     document.getElementById("shopPlaceholder").classList.remove("hidden");
     document.getElementById("shopManagementView").classList.add("hidden");
+    document.getElementById("shopMobileSummaryView").classList.add("hidden");
   });
   document.getElementById("cashierBack").addEventListener("click", function () {
     if (typeof cashierClose === "function") cashierClose();
@@ -93,6 +105,10 @@ document.addEventListener("DOMContentLoaded", function () {
   });
   document.getElementById("shopManagementBack").addEventListener("click", function () {
     document.getElementById("shopManagementView").classList.add("hidden");
+    document.getElementById("shopModuleList").classList.remove("hidden");
+  });
+  document.getElementById("shopMobileSummaryBack").addEventListener("click", function () {
+    document.getElementById("shopMobileSummaryView").classList.add("hidden");
     document.getElementById("shopModuleList").classList.remove("hidden");
   });
   document.getElementById("shopAddProductBtn").addEventListener("click", openProductForm);
@@ -179,6 +195,107 @@ function closeMobileDrawer() {
   backdrop.classList.add("hidden");
   button.setAttribute("aria-expanded", "false");
   document.body.classList.remove("drawer-open");
+}
+
+function setupMobileDashboardDetails() {
+  if (!window.matchMedia("(max-width: 768px)").matches) return;
+  document.getElementById("mobilePunchedBack").addEventListener("click", function () {
+    switchScreen("dash");
+  });
+  document.getElementById("mobileRemainingBack").addEventListener("click", function () {
+    switchScreen("dash");
+  });
+  document.getElementById("mobileRemainingSheet").addEventListener("change", renderMobileRemainingNames);
+  document.getElementById("dashCards").addEventListener("click", function (event) {
+    const metricCard = event.target.closest(".metric");
+    if (!metricCard) return;
+    const label = metricCard.querySelector(".l");
+    if (!label) return;
+    if (label.textContent.indexOf("إجمالي الأسماء") !== -1) openMobilePunchedNames();
+    if (label.textContent.indexOf("المتبقي") !== -1) openMobileRemainingNames();
+  });
+}
+
+async function openMobilePunchedNames() {
+  if (!allNames.length) await loadNames(true);
+  const box = document.getElementById("mobilePunchedList");
+  box.innerHTML = "";
+  const punched = allNames.filter(function (item) {
+    return item.months && item.months[currentMonth - 1];
+  });
+  if (!punched.length) {
+    box.innerHTML = '<div class="empty-state">لا توجد أسماء مضروبة في هذا الشهر.</div>';
+  } else {
+    punched.forEach(function (item) {
+      const row = document.createElement("div");
+      row.className = "li";
+      const name = document.createElement("span");
+      name.textContent = item.name;
+      const detail = document.createElement("span");
+      detail.className = "muted";
+      detail.textContent = item.sheet || "";
+      row.append(name, detail);
+      box.appendChild(row);
+    });
+  }
+  switchScreen("mobile-punched");
+}
+
+async function openMobileRemainingNames() {
+  const box = document.getElementById("mobileRemainingList");
+  const select = document.getElementById("mobileRemainingSheet");
+  box.innerHTML = '<div class="empty-state">جاري تحميل المتبقي...</div>';
+  switchScreen("mobile-remaining");
+  try {
+    const res = await apiCall("getDashboard", { month: currentMonth });
+    if (!res.success || !Array.isArray(res.remainingBySheet) || !Array.isArray(res.sheets)) {
+      box.innerHTML = '<div class="empty-state">تعذر تحميل قائمة المتبقي.</div>';
+      return;
+    }
+    window.mobileRemainingBySheet = res.remainingBySheet;
+    select.innerHTML = '<option value="all">كل الشيتات</option>';
+    res.sheets.forEach(function (sheet) {
+      const option = document.createElement("option");
+      option.value = sheet.sheet;
+      option.textContent = sheet.sheet;
+      select.appendChild(option);
+    });
+    select.value = "all";
+    renderMobileRemainingNames();
+  } catch (error) {
+    box.innerHTML = '<div class="empty-state">تعذر تحميل قائمة المتبقي.</div>';
+  }
+}
+
+function renderMobileRemainingNames() {
+  const box = document.getElementById("mobileRemainingList");
+  const selected = document.getElementById("mobileRemainingSheet").value || "all";
+  const groups = Array.isArray(window.mobileRemainingBySheet) ? window.mobileRemainingBySheet : [];
+  box.innerHTML = "";
+  const filtered = groups.filter(function (group) {
+    return selected === "all" || group.sheet === selected;
+  });
+  if (!filtered.length) {
+    box.innerHTML = '<div class="empty-state">لا يوجد متبقٍ في الشيت المحدد 🎉</div>';
+    return;
+  }
+  filtered.forEach(function (group) {
+    const heading = document.createElement("h3");
+    heading.className = "mobile-sheet-heading";
+    heading.textContent = group.sheet;
+    box.appendChild(heading);
+    group.names.forEach(function (person) {
+      const row = document.createElement("div");
+      row.className = "li";
+      const name = document.createElement("span");
+      name.textContent = person.name;
+      const detail = document.createElement("span");
+      detail.className = "muted";
+      detail.textContent = "صف " + person.row;
+      row.append(name, detail);
+      box.appendChild(row);
+    });
+  });
 }
 
 function setupMobileHomeDashboard() {
@@ -288,6 +405,54 @@ function renderMobileHomeDashboard() {
   }
 }
 
+function renderMobileShopSummary() {
+  let data;
+  try {
+    data = JSON.parse(localStorage.getItem("tamweenCashierLocalV1") || "null");
+  } catch (error) {
+    data = null;
+  }
+  if (!data || !Array.isArray(data.sales)) {
+    document.getElementById("shopMobileSales").textContent = "تعذر القراءة";
+    document.getElementById("shopMobileNet").textContent = "تعذر القراءة";
+    return;
+  }
+  const today = mobileDateKey(new Date());
+  const salesToday = data.sales.filter(function (sale) { return mobileDateKey(sale.dateTime) === today; });
+  const validSales = salesToday.filter(function (sale) {
+    return sale.type !== "refund" && sale.status !== "cancelled";
+  });
+  const salesTotal = validSales.reduce(function (sum, sale) { return sum + (Number(sale.total) || 0); }, 0);
+  const returnsTotal = salesToday.reduce(function (sum, sale) {
+    return sale.type === "refund" ? sum + Math.abs(Number(sale.total) || 0) : sum;
+  }, 0);
+  const expenses = Array.isArray(data.expenses) ? data.expenses.filter(function (expense) {
+    return mobileDateKey(expense.dateTime) === today;
+  }) : [];
+  const expensesTotal = expenses.reduce(function (sum, expense) { return sum + (Number(expense.amount) || 0); }, 0);
+
+  document.getElementById("shopMobileSales").textContent = mobileMoney(salesTotal);
+  document.getElementById("shopMobileNet").textContent = mobileMoney(salesTotal - returnsTotal - expensesTotal);
+  const box = document.getElementById("shopMobileInvoices");
+  box.replaceChildren();
+  const recent = validSales.slice().sort(function (a, b) {
+    return new Date(b.dateTime).getTime() - new Date(a.dateTime).getTime();
+  }).slice(0, 10);
+  if (!recent.length) {
+    box.innerHTML = '<div class="mobile-home-empty">لا توجد فواتير اليوم.</div>';
+  } else {
+    recent.forEach(function (sale) {
+      const row = document.createElement("div");
+      row.className = "mobile-invoice-row";
+      row.innerHTML = "<strong></strong><span></span><b></b>";
+      row.querySelector("strong").textContent = sale.invoiceNumber || "—";
+      row.querySelector("span").textContent = mobileTime(sale.dateTime);
+      row.querySelector("b").textContent = mobileMoney(sale.total);
+      box.appendChild(row);
+    });
+  }
+}
+
 function saveMobileHomeExpense(event) {
   event.preventDefault();
   const name = document.getElementById("mobileExpenseName").value.trim();
@@ -359,7 +524,7 @@ function switchScreen(id) {
     document.querySelector(".app-main").classList.remove("cashier-active");
   }
   currentScreen = id;
-  ["home", "names", "dash", "archive", "remain", "shop", "users", "log"].forEach(function (s) {
+  ["home", "names", "dash", "mobile-punched", "mobile-remaining", "archive", "remain", "shop", "users", "log"].forEach(function (s) {
     document.getElementById("screen-" + s).classList.toggle("hidden", s !== id);
   });
   markActiveNav();

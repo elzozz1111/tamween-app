@@ -43,6 +43,7 @@
 html { -webkit-text-size-adjust: 100%; }
 body { font-family: 'Cairo', 'Tajawal', -apple-system, BlinkMacSystemFont, 'SF Pro Display', sans-serif; background: var(--bg); color: var(--text-primary); line-height: 1.5; -webkit-font-smoothing: antialiased; overflow-x: hidden; font-weight: 700; }
 .hidden { display: none !important; }
+[data-shop-title="ملخص اليوم"] { display: none; }
 button, input, select { font-family: inherit; }
 input { font-weight: 700; }
 .app-header { background: rgba(15,76,58,0.96); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); color: #fff; padding: 14px 20px; position: sticky; top: 0; z-index: 100; box-shadow: 0 1px 0 rgba(255,255,255,0.1), 0 8px 30px rgba(15,76,58,0.25); border-bottom: 1px solid rgba(255,255,255,0.08); }
@@ -1057,6 +1058,9 @@ body select option {
     [data-shop-title="الكاشير"] {
       display: none !important;
     }
+    [data-shop-title="ملخص اليوم"] {
+      display: block;
+    }
     #shopManagementView {
       width: 100%;
     }
@@ -1235,8 +1239,22 @@ body select option {
     #mobileHomeDashboard {
       display: block;
     }
-    #screen-home .search-container,
-    #screen-home #resultsContainer,
+    #screen-home {
+      display: flex;
+      flex-direction: column;
+    }
+    #screen-home .search-container {
+      order: -1;
+    }
+    #mobileHomeDashboard {
+      order: 0;
+    }
+    #screen-home #yearWarning {
+      order: 1;
+    }
+    #screen-home #resultsContainer {
+      order: 2;
+    }
     #screen-home #yearWarning {
       display: none !important;
     }
@@ -1402,5 +1420,58 @@ body select option {
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 7px;
+    }
+
+    #dashRecentHeading,
+    #dashRecent {
+      display: none !important;
+    }
+    #dashCards .metric {
+      cursor: pointer;
+    }
+    .mobile-detail-screen {
+      width: 100%;
+    }
+    .mobile-detail-toolbar {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .mobile-detail-toolbar .btn {
+      width: 100%;
+    }
+    .mobile-detail-toolbar .panel-title {
+      margin: 0;
+    }
+    .mobile-sheet-heading {
+      margin: 12px 0 6px;
+      color: var(--primary);
+      font-size: 14px;
+      font-weight: 900;
+    }
+    .mobile-shop-summary-cards {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .mobile-shop-summary-cards article {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      padding: 12px 10px;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      background: var(--surface-alt);
+    }
+    .mobile-shop-summary-cards span {
+      color: var(--text-secondary);
+      font-size: 11px;
+    }
+    .mobile-shop-summary-cards strong {
+      overflow-wrap: anywhere;
+      color: var(--primary);
+      font-size: 18px;
     }
   }
