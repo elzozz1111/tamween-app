@@ -1237,7 +1237,7 @@ body select option {
       color: var(--primary);
     }
     #mobileHomeDashboard {
-      display: block;
+      display: none !important;
     }
     #screen-home {
       display: flex;
@@ -1257,9 +1257,6 @@ body select option {
     }
     #screen-home #yearWarning {
       display: none !important;
-    }
-    .mobile-home-dashboard {
-      display: block;
     }
     .mobile-home-summary {
       display: grid;
@@ -1473,5 +1470,22 @@ body select option {
       overflow-wrap: anywhere;
       color: var(--primary);
       font-size: 18px;
+    }
+    .mobile-shop-summary-cards small {
+      color: var(--text-secondary);
+      font-size: 10px;
+    }
+    .mobile-summary-refresh {
+      min-height: 34px;
+      padding: 0 9px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--surface-alt);
+      color: var(--primary);
+      font-size: 11px;
+      font-weight: 900;
+    }
+    .mobile-low-summary-heading {
+      margin-top: 12px;
     }
   }

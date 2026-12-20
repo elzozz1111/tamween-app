@@ -1,7 +1,7 @@
 /* sw.js - Service Worker: caches static assets only, never data */
-const CACHE = "tamween-v17";
+const CACHE = "tamween-v18";
 const ASSETS = [
-  "./", "./index.html", "./styles.css?v=15", "./api.js", "./auth.js", "./search.js", "./cashier.js",
+  "./", "./index.html", "./styles.css?v=16", "./api.js", "./auth.js", "./search.js", "./cashier.js",
   "./ui.js?v=2", "./names.js", "./dashboard.js?v=2", "./year-archive-page.js", "./users.js", "./log.js",
   "./manifest.webmanifest", "./icon.svg"
 ];

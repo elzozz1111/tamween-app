@@ -111,6 +111,14 @@ document.addEventListener("DOMContentLoaded", function () {
     document.getElementById("shopMobileSummaryView").classList.add("hidden");
     document.getElementById("shopModuleList").classList.remove("hidden");
   });
+  document.getElementById("shopMobileSummaryRefresh").addEventListener("click", renderMobileShopSummary);
+  document.getElementById("shopMobileExpenseToggle").addEventListener("click", function () {
+    document.getElementById("shopMobileExpenseForm").classList.toggle("hidden");
+  });
+  document.getElementById("shopMobileExpenseCancel").addEventListener("click", function () {
+    document.getElementById("shopMobileExpenseForm").classList.add("hidden");
+  });
+  document.getElementById("shopMobileExpenseForm").addEventListener("submit", saveShopMobileExpense);
   document.getElementById("shopAddProductBtn").addEventListener("click", openProductForm);
   document.getElementById("shopProductManagementList").addEventListener("click", handleShopProductManagementClick);
   document.getElementById("modalCancel").addEventListener("click", function () {
@@ -300,18 +308,6 @@ function renderMobileRemainingNames() {
 
 function setupMobileHomeDashboard() {
   if (!window.matchMedia("(max-width: 768px)").matches) return;
-  document.getElementById("mobileHomeRefresh").addEventListener("click", renderMobileHomeDashboard);
-  document.getElementById("mobileExpenseToggle").addEventListener("click", function () {
-    document.getElementById("mobileExpenseForm").classList.toggle("hidden");
-  });
-  document.getElementById("mobileExpenseCancel").addEventListener("click", function () {
-    document.getElementById("mobileExpenseForm").classList.add("hidden");
-  });
-  document.getElementById("mobileExpenseForm").addEventListener("submit", saveMobileHomeExpense);
-  window.addEventListener("storage", function (event) {
-    if (event.key === "tamweenCashierLocalV1") renderMobileHomeDashboard();
-  });
-  renderMobileHomeDashboard();
 }
 
 function mobileDateKey(value) {
@@ -433,6 +429,7 @@ function renderMobileShopSummary() {
 
   document.getElementById("shopMobileSales").textContent = mobileMoney(salesTotal);
   document.getElementById("shopMobileNet").textContent = mobileMoney(salesTotal - returnsTotal - expensesTotal);
+  document.getElementById("shopMobileInvoiceCount").textContent = validSales.length + " فاتورة";
   const box = document.getElementById("shopMobileInvoices");
   box.replaceChildren();
   const recent = validSales.slice().sort(function (a, b) {
@@ -451,12 +448,31 @@ function renderMobileShopSummary() {
       box.appendChild(row);
     });
   }
+
+  const lowStock = Array.isArray(data.products) ? data.products.filter(function (product) {
+    return Number.isInteger(product.stock) && product.stock < 5;
+  }).sort(function (a, b) { return a.stock - b.stock; }) : [];
+  document.getElementById("shopMobileLowCount").textContent = String(lowStock.length);
+  const lowBox = document.getElementById("shopMobileLowStock");
+  lowBox.replaceChildren();
+  if (!lowStock.length) {
+    lowBox.innerHTML = '<div class="mobile-home-empty">لا توجد اصناف منخفضة.</div>';
+  } else {
+    lowStock.forEach(function (product) {
+      const row = document.createElement("div");
+      row.className = "mobile-low-stock-row";
+      row.innerHTML = "<span></span><strong></strong>";
+      row.querySelector("span").textContent = product.name;
+      row.querySelector("strong").textContent = product.stock + " قطعة";
+      lowBox.appendChild(row);
+    });
+  }
 }
 
-function saveMobileHomeExpense(event) {
+function saveShopMobileExpense(event) {
   event.preventDefault();
-  const name = document.getElementById("mobileExpenseName").value.trim();
-  const amount = Number(document.getElementById("mobileExpenseAmount").value);
+  const name = document.getElementById("shopMobileExpenseName").value.trim();
+  const amount = Number(document.getElementById("shopMobileExpenseAmount").value);
   if (!name || !Number.isFinite(amount) || amount <= 0) {
     showToast("أدخل اسم المصروف ومبلغاً صحيحاً.", true);
     return;
@@ -485,10 +501,10 @@ function saveMobileHomeExpense(event) {
     showToast("تعذر الحفظ على هذا الجهاز.", true);
     return;
   }
-  document.getElementById("mobileExpenseName").value = "";
-  document.getElementById("mobileExpenseAmount").value = "";
-  document.getElementById("mobileExpenseForm").classList.add("hidden");
-  renderMobileHomeDashboard();
+  document.getElementById("shopMobileExpenseName").value = "";
+  document.getElementById("shopMobileExpenseAmount").value = "";
+  document.getElementById("shopMobileExpenseForm").classList.add("hidden");
+  renderMobileShopSummary();
   showToast("تم تسجيل المصروف.");
 }
 
@@ -528,7 +544,6 @@ function switchScreen(id) {
     document.getElementById("screen-" + s).classList.toggle("hidden", s !== id);
   });
   markActiveNav();
-  if (id === "home" && typeof renderMobileHomeDashboard === "function") renderMobileHomeDashboard();
   if (id === "names" && typeof namesScreenOpened === "function") namesScreenOpened();
   if (id === "dash" && typeof dashScreenOpened === "function") dashScreenOpened();
   if (id === "archive" && typeof archiveScreenOpened === "function") archiveScreenOpened();
@@ -669,7 +684,6 @@ function onAuthReady() {
 
 function refreshAll(silent) {
   loadNames(silent);
-  if (typeof renderMobileHomeDashboard === "function") renderMobileHomeDashboard();
   if (currentScreen === "dash" && typeof loadDashboard === "function") loadDashboard();
   if (currentScreen === "remain" && typeof loadRemainingPage === "function") loadRemainingPage();
   if (currentScreen === "names" && typeof namesDataRefreshed === "function") namesDataRefreshed();

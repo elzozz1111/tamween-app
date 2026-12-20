@@ -12,7 +12,7 @@
     <link rel="icon" href="icon.svg" type="image/svg+xml">
     <link rel="apple-touch-icon" href="icon.svg">
     <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Tajawal:wght@700;800;900&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="styles.css?v=15">
+    <link rel="stylesheet" href="styles.css?v=16">
 </head>
 <body>
 
@@ -81,45 +81,6 @@
             <main class="app-main">
                 <!-- Home -->
                 <section id="screen-home">
-                    <div id="mobileHomeDashboard" class="mobile-home-dashboard" aria-label="ملخص اليوم">
-                        <div class="mobile-home-summary">
-                            <article class="mobile-home-card">
-                                <span>مبيعات اليوم</span>
-                                <strong id="mobileSalesTotal">0 ج.م</strong>
-                                <small id="mobileInvoiceCount">0 فاتورة</small>
-                            </article>
-                            <article class="mobile-home-card is-net">
-                                <span>صافي اليوم</span>
-                                <strong id="mobileNetTotal">0 ج.م</strong>
-                                <small>بعد المرتجع والمصاريف</small>
-                            </article>
-                        </div>
-                        <article class="mobile-home-section">
-                            <div class="mobile-home-section-heading">
-                                <h2>آخر الفواتير اليوم</h2>
-                                <button id="mobileHomeRefresh" type="button">تحديث</button>
-                            </div>
-                            <div id="mobileRecentInvoices" class="mobile-recent-invoices"></div>
-                        </article>
-                        <article class="mobile-home-section">
-                            <div class="mobile-home-section-heading">
-                                <h2>اصناف هتخلص</h2>
-                                <span id="mobileLowStockCount" class="mobile-low-count">0</span>
-                            </div>
-                            <div id="mobileLowStockList" class="mobile-low-stock-list"></div>
-                        </article>
-                        <button id="mobileExpenseToggle" class="mobile-expense-toggle" type="button">+ إضافة مصروف سريع</button>
-                        <form id="mobileExpenseForm" class="mobile-expense-form hidden">
-                            <label for="mobileExpenseName">اسم المصروف</label>
-                            <input id="mobileExpenseName" class="field" maxlength="100" placeholder="مثال: مواصلات" required>
-                            <label for="mobileExpenseAmount">المبلغ (ج.م)</label>
-                            <input id="mobileExpenseAmount" class="field" type="number" min="0.01" step="0.01" inputmode="decimal" required>
-                            <div class="mobile-expense-actions">
-                                <button class="btn btn-primary" type="submit">تسجيل المصروف</button>
-                                <button id="mobileExpenseCancel" class="btn btn-outline" type="button">إلغاء</button>
-                            </div>
-                        </form>
-                    </div>
                     <div id="yearWarning" class="warning-banner hidden"></div>
                     <div class="search-container">
                         <div class="search-box">
@@ -256,11 +217,30 @@
                             <button id="shopMobileSummaryBack" class="btn btn-outline" type="button">رجوع</button>
                         </div>
                         <div class="mobile-shop-summary-cards">
-                            <article><span>مبيعات اليوم</span><strong id="shopMobileSales">0 ج.م</strong></article>
+                            <article><span>مبيعات اليوم</span><strong id="shopMobileSales">0 ج.م</strong><small id="shopMobileInvoiceCount">0 فاتورة</small></article>
                             <article><span>صافي اليوم</span><strong id="shopMobileNet">0 ج.م</strong></article>
                         </div>
-                        <h4 class="cashier-subheading">آخر فواتير اليوم</h4>
+                        <div class="mobile-home-section-heading">
+                            <h4 class="cashier-subheading">آخر فواتير اليوم</h4>
+                            <button id="shopMobileSummaryRefresh" class="mobile-summary-refresh" type="button">تحديث</button>
+                        </div>
                         <div id="shopMobileInvoices" class="mobile-recent-invoices"></div>
+                        <div class="mobile-home-section-heading mobile-low-summary-heading">
+                            <h4 class="cashier-subheading">اصناف هتخلص</h4>
+                            <span id="shopMobileLowCount" class="mobile-low-count">0</span>
+                        </div>
+                        <div id="shopMobileLowStock" class="mobile-low-stock-list"></div>
+                        <button id="shopMobileExpenseToggle" class="mobile-expense-toggle" type="button">+ إضافة مصروف سريع</button>
+                        <form id="shopMobileExpenseForm" class="mobile-expense-form hidden">
+                            <label for="shopMobileExpenseName">اسم المصروف</label>
+                            <input id="shopMobileExpenseName" class="field" maxlength="100" placeholder="مثال: مواصلات" required>
+                            <label for="shopMobileExpenseAmount">المبلغ (ج.م)</label>
+                            <input id="shopMobileExpenseAmount" class="field" type="number" min="0.01" step="0.01" inputmode="decimal" required>
+                            <div class="mobile-expense-actions">
+                                <button class="btn btn-primary" type="submit">تسجيل المصروف</button>
+                                <button id="shopMobileExpenseCancel" class="btn btn-outline" type="button">إلغاء</button>
+                            </div>
+                        </form>
                     </div>
                     <div id="shopPlaceholder" class="panel-card hidden">
                         <div class="shop-placeholder-heading">
