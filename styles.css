@@ -559,30 +559,6 @@ button:not(:disabled):active { transform: scale(0.97); }
 .cashier-success strong { font-size: 25px; font-weight: 900; }
 .cashier-success span { font-size: 14px; font-weight: 700; }
 .cashier-print-receipt { display: none; }
-body.cashier-print-mode #cashierPrintReceipt {
-  position: absolute;
-  top: 0;
-  left: 0;
-  display: block !important;
-  width: 80mm;
-  max-width: 80mm;
-  box-sizing: border-box;
-  margin: 0;
-  padding: 4mm;
-  color: #000;
-  background: #fff;
-  font-family: Arial, sans-serif;
-  direction: rtl;
-  text-align: center;
-  visibility: hidden;
-}
-body.cashier-print-mode #cashierPrintReceipt h1,
-body.cashier-print-mode #cashierPrintReceipt h2,
-body.cashier-print-mode #cashierPrintReceipt p { margin: 0 0 8px; text-align: center; }
-body.cashier-print-mode #cashierPrintReceipt h1 { font-size: 20px; }
-body.cashier-print-mode #cashierPrintReceipt table { width: 100%; table-layout: fixed; border-collapse: collapse; font-size: 11px; }
-body.cashier-print-mode #cashierPrintReceipt th,
-body.cashier-print-mode #cashierPrintReceipt td { padding: 5px 2px; border-bottom: 1px solid #bbb; text-align: center; overflow-wrap: anywhere; }
 .shell-body.cashier-active { max-width: 1600px; }
 .app-main.cashier-active { max-width: none; flex: 1; min-width: 0; }
 @keyframes cashierPop { from { opacity: 0; transform: scale(.4) rotate(-25deg); } to { opacity: 1; transform: scale(1) rotate(0); } }
@@ -603,15 +579,6 @@ body.cashier-print-mode #cashierPrintReceipt td { padding: 5px 2px; border-botto
   .cashier-quantity-controls { width: 100%; justify-content: flex-start; }
   .cashier-suspended-row { align-items: flex-start; flex-direction: column; }
 }
-@media print {
-  body.cashier-print-mode * { visibility: hidden !important; }
-  body.cashier-print-mode #cashierPrintReceipt,
-  body.cashier-print-mode #cashierPrintReceipt * { visibility: visible !important; }
-  body.cashier-print-mode { margin: 0 !important; }
-  body.cashier-print-mode #cashierPrintReceipt,
-  body.cashier-print-mode #cashierPrintReceipt * { color: #000 !important; }
-}
-
 @media print {
   body.printing-year-archive,
   body.printing-year-archive * { color: #000 !important; background: #fff !important; box-shadow: none !important; }

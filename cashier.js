@@ -49,11 +49,6 @@ document.addEventListener("DOMContentLoaded", function () {
   document.getElementById("shopProductForm").addEventListener("reset", function () {
     cashierProductImage = "";
   });
-  window.addEventListener("afterprint", function () {
-    document.body.classList.remove("cashier-print-mode");
-    const pageStyle = document.getElementById("cashierPrintPageStyle");
-    if (pageStyle) pageStyle.remove();
-  });
 });
 
 function cashierOpen() {
@@ -569,7 +564,7 @@ function printCashierInvoice() {
 }
 
 function printCashierSale(sale) {
-  const receipt = document.getElementById("cashierPrintReceipt");
+  const receipt = document.getElementById("receipt-print-area");
   receipt.replaceChildren();
   appendReceiptText(receipt, "h1", "جمعيتي - عزبة الدبايبة");
   appendReceiptText(receipt, "p", "فاتورة بيع");
@@ -596,15 +591,68 @@ function printCashierSale(sale) {
   const remainingLabel = sale.payment === CASHIER_PAYMENT_LABELS.credit ? "المتبقي عليه: " : "الباقي: ";
   const remainingAmount = sale.payment === CASHIER_PAYMENT_LABELS.credit ? sale.balanceDue : sale.change;
   appendReceiptText(receipt, "p", remainingLabel + formatCashierMoney(remainingAmount));
-  const existingPageStyle = document.getElementById("cashierPrintPageStyle");
-  if (existingPageStyle) existingPageStyle.remove();
-  document.body.classList.add("cashier-print-mode");
-  const pageHeight = Math.max(40, Math.ceil(receipt.getBoundingClientRect().height * 25.4 / 96 + 2));
-  const pageStyle = document.createElement("style");
-  pageStyle.id = "cashierPrintPageStyle";
-  pageStyle.textContent = "@page { size: 80mm " + pageHeight + "mm; margin: 0; }";
-  document.head.appendChild(pageStyle);
-  window.setTimeout(function () { window.print(); }, 80);
+
+  const frame = document.createElement("iframe");
+  frame.id = "cashierPrintFrame";
+  frame.title = "طباعة الفاتورة";
+  frame.setAttribute("aria-hidden", "true");
+  frame.tabIndex = -1;
+  frame.style.cssText = "position:fixed;left:-10000px;top:0;width:80mm;height:1px;border:0;";
+  document.body.appendChild(frame);
+  const printWindow = frame.contentWindow;
+  const printDocument = frame.contentDocument;
+  if (!printWindow || !printDocument) {
+    frame.remove();
+    showToast("تعذر تجهيز الفاتورة للطباعة.", true);
+    return;
+  }
+
+  let cleanupTimer = null;
+  const cleanup = function () {
+    window.removeEventListener("afterprint", cleanup);
+    printWindow.removeEventListener("afterprint", cleanup);
+    if (cleanupTimer) window.clearTimeout(cleanupTimer);
+    frame.remove();
+  };
+  try {
+    printDocument.open();
+    printDocument.write("<!doctype html><html lang=\"ar\" dir=\"rtl\"><head><meta charset=\"utf-8\"><title>فاتورة بيع</title></head><body></body></html>");
+    printDocument.close();
+    const printStyles = printDocument.createElement("style");
+    printStyles.textContent = [
+      "html,body{width:80mm;margin:0;padding:0;}",
+      "body{color:#000;font:12px Arial,sans-serif;direction:rtl;}",
+      "#receipt-print-area{width:80mm;box-sizing:border-box;margin:0;padding:4mm;text-align:center;}",
+      "#receipt-print-area h1,#receipt-print-area h2,#receipt-print-area p{margin:0 0 8px;text-align:center;}",
+      "#receipt-print-area h1{font-size:20px;}",
+      "#receipt-print-area table{width:100%;table-layout:fixed;border-collapse:collapse;font-size:11px;}",
+      "#receipt-print-area th,#receipt-print-area td{padding:5px 2px;border-bottom:1px solid #bbb;text-align:center;overflow-wrap:anywhere;}"
+    ].join("");
+    printDocument.head.appendChild(printStyles);
+    const printArea = printDocument.createElement("div");
+    printArea.id = "receipt-print-area";
+    Array.from(receipt.childNodes).forEach(function (node) {
+      printArea.appendChild(node.cloneNode(true));
+    });
+    printDocument.body.appendChild(printArea);
+
+    // Reserve room for table rows that expand during Chrome's print layout.
+    const itemRows = printArea.querySelectorAll("tbody tr").length;
+    const pageHeight = Math.max(40, Math.ceil(printArea.getBoundingClientRect().height * 25.4 / 96 + 5 + itemRows * 3));
+    const pageSize = printDocument.createElement("style");
+    pageSize.textContent = "@page{size:80mm " + pageHeight + "mm;margin:0;}";
+    printDocument.head.appendChild(pageSize);
+
+    window.addEventListener("afterprint", cleanup, { once: true });
+    printWindow.addEventListener("afterprint", cleanup, { once: true });
+    cleanupTimer = window.setTimeout(cleanup, 120000);
+    printWindow.focus();
+    printWindow.print();
+  } catch (error) {
+    cleanup();
+    console.error("Receipt printing failed.", error);
+    showToast("تعذر بدء طباعة الفاتورة.", true);
+  }
 }
 
 function appendReceiptText(parent, tagName, text) {
