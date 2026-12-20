@@ -1,24 +1,15 @@
-/* cashier.js - local demo point of sale */
-const CASHIER_STORAGE_KEY = "tamweenCashierDemoV1";
-const CASHIER_PRODUCTS = [
-  { id: "sugar", name: "سكر", code: "1001", category: "provisions", icon: "🧂", price: 35, stock: 25, color: "sugar" },
-  { id: "oil", name: "زيت", code: "1002", category: "provisions", icon: "🛢️", price: 75, stock: 18, color: "oil" },
-  { id: "rice", name: "أرز", code: "1003", category: "provisions", icon: "🍚", price: 45, stock: 30, color: "rice" },
-  { id: "pasta", name: "مكرونة", code: "1004", category: "provisions", icon: "🍝", price: 15, stock: 40, color: "pasta" },
-  { id: "tea", name: "شاي", code: "1005", category: "provisions", icon: "🍵", price: 50, stock: 20, color: "tea" },
-  { id: "soap", name: "صابون", code: "1006", category: "cleaning", icon: "🧼", price: 12, stock: 50, color: "soap" },
-  { id: "detergent", name: "مسحوق غسيل", code: "1007", category: "cleaning", icon: "🫧", price: 85, stock: 12, color: "detergent" },
-  { id: "milk", name: "لبن", code: "1008", category: "dairy", icon: "🥛", price: 30, stock: 24, color: "milk" },
-  { id: "cheese", name: "جبنة", code: "1009", category: "dairy", icon: "🧀", price: 45, stock: 15, color: "cheese" },
-  { id: "pepsi", name: "بيبسي", code: "1010", category: "drinks", icon: "🥤", price: 15, stock: 35, color: "pepsi" }
-];
+/* cashier.js - offline-first local cashier */
+const CASHIER_STORAGE_KEY = "tamweenCashierLocalV1";
+const CASHIER_CATEGORIES = ["تموين", "منظفات", "ألبان", "مشروبات", "أخرى"];
 const CASHIER_PAYMENT_LABELS = { cash: "نقدي", visa: "فيزا", credit: "آجل" };
 let cashierData = null;
 let cashierCart = [];
 let cashierCategory = "all";
 let cashierPayment = "cash";
 let cashierReady = false;
+let cashierExactPayment = true;
 let cashierSuccessTimer = null;
+let cashierProductImage = "";
 
 document.addEventListener("DOMContentLoaded", function () {
   document.getElementById("cashierSearch").addEventListener("input", renderCashierProducts);
@@ -32,13 +23,30 @@ document.addEventListener("DOMContentLoaded", function () {
   document.getElementById("cashierCategories").addEventListener("click", handleCashierCategory);
   document.getElementById("cashierProductGrid").addEventListener("click", handleCashierProductClick);
   document.getElementById("cashierCartItems").addEventListener("click", handleCashierCartClick);
-  document.getElementById("cashierSuspendedList").addEventListener("click", handleCashierSuspendedClick);
   document.getElementById("cashierDiscount").addEventListener("input", renderCashierTotals);
+  document.getElementById("cashierPaid").addEventListener("input", function () {
+    cashierExactPayment = false;
+    renderCashierTotals();
+  });
+  document.getElementById("cashierQuickAmounts").addEventListener("click", handleCashierQuickAmount);
   document.querySelector(".cashier-payment-options").addEventListener("click", handleCashierPayment);
   document.getElementById("cashierClear").addEventListener("click", clearCashierCart);
-  document.getElementById("cashierSuspend").addEventListener("click", suspendCashierCart);
   document.getElementById("cashierComplete").addEventListener("click", completeCashierSale);
   document.getElementById("cashierPrint").addEventListener("click", printCashierInvoice);
+  document.getElementById("cashierAddProduct").addEventListener("click", openProductForm);
+  document.getElementById("shopProductForm").addEventListener("submit", saveCashierProduct);
+  document.getElementById("shopProductCancel").addEventListener("click", closeProductForm);
+  document.getElementById("shopTakePhoto").addEventListener("click", function () {
+    document.getElementById("shopCameraInput").click();
+  });
+  document.getElementById("shopChoosePhoto").addEventListener("click", function () {
+    document.getElementById("shopGalleryInput").click();
+  });
+  document.getElementById("shopCameraInput").addEventListener("change", handleProductImage);
+  document.getElementById("shopGalleryInput").addEventListener("change", handleProductImage);
+  document.getElementById("shopProductForm").addEventListener("reset", function () {
+    cashierProductImage = "";
+  });
   window.addEventListener("afterprint", function () {
     document.body.classList.remove("cashier-print-mode");
   });
@@ -46,13 +54,12 @@ document.addEventListener("DOMContentLoaded", function () {
 
 function cashierOpen() {
   if (!cashierReady) {
-    cashierReady = true;
     try {
       cashierData = loadCashierData();
+      cashierReady = true;
     } catch (error) {
-      cashierReady = false;
-      console.error("Cashier data could not be loaded.", error);
-      showCashierNotice("تعذر تحميل بيانات الكاشير المحفوظة. تحقق من مساحة التخزين المحلية ثم أعد المحاولة.");
+      console.error("Local cashier data could not be loaded.", error);
+      showCashierNotice("تعذر قراءة بيانات المنتجات المحفوظة محلياً. لن يتم استبدال البيانات.");
       return;
     }
   }
@@ -63,39 +70,27 @@ function cashierOpen() {
 function loadCashierData() {
   const saved = localStorage.getItem(CASHIER_STORAGE_KEY);
   if (saved === null) {
-    const initialData = {
-      products: CASHIER_PRODUCTS.map(function (product) { return Object.assign({}, product); }),
-      sales: [],
-      suspended: []
-    };
+    const initialData = { products: [], sales: [] };
     if (!saveCashierData(initialData)) throw new Error("Unable to initialize local cashier storage.");
     return initialData;
   }
-
   const parsed = JSON.parse(saved);
-  if (!parsed || !Array.isArray(parsed.products) || !Array.isArray(parsed.sales) || !Array.isArray(parsed.suspended)) {
-    throw new Error("Saved cashier data has an invalid format.");
+  if (!parsed || !Array.isArray(parsed.products) || !Array.isArray(parsed.sales)) {
+    throw new Error("Saved local cashier data has an invalid format.");
   }
-  const validSuspended = parsed.suspended.every(function (invoice) {
-    return invoice && typeof invoice.id === "string" && typeof invoice.label === "string" &&
-      Array.isArray(invoice.items) && Number.isFinite(invoice.discount) && invoice.discount >= 0 &&
-      Number.isFinite(invoice.total) && invoice.total >= 0 && Boolean(CASHIER_PAYMENT_LABELS[invoice.payment]) &&
-      invoice.items.every(function (item) {
-        return item && typeof item.productId === "string" && Number.isInteger(item.quantity) && item.quantity > 0;
-      });
+  const validProducts = parsed.products.every(function (product) {
+    return product && typeof product.id === "string" && typeof product.name === "string" &&
+      Number.isFinite(product.price) && product.price > 0 &&
+      Number.isInteger(product.stock) && product.stock >= 0 &&
+      CASHIER_CATEGORIES.indexOf(product.category) !== -1 &&
+      (typeof product.image === "string" || product.image === "");
   });
   const validSales = parsed.sales.every(function (sale) {
     return sale && typeof sale.id === "string" && typeof sale.dateTime === "string" &&
       Array.isArray(sale.items) && Number.isFinite(sale.total) && sale.total >= 0;
   });
-  if (!validSuspended || !validSales) throw new Error("Saved cashier invoices have an invalid format.");
-  const stockById = new Map(parsed.products.map(function (product) { return [product.id, product.stock]; }));
-  const products = CASHIER_PRODUCTS.map(function (product) {
-    const stock = stockById.get(product.id);
-    if (!Number.isInteger(stock) || stock < 0) throw new Error("Saved product stock is invalid: " + product.id);
-    return Object.assign({}, product, { stock: stock });
-  });
-  return { products: products, sales: parsed.sales, suspended: parsed.suspended };
+  if (!validProducts || !validSales) throw new Error("Saved local cashier records have an invalid format.");
+  return { products: parsed.products, sales: parsed.sales };
 }
 
 function saveCashierData(data) {
@@ -103,8 +98,8 @@ function saveCashierData(data) {
     localStorage.setItem(CASHIER_STORAGE_KEY, JSON.stringify(data));
     return true;
   } catch (error) {
-    console.error("Cashier data could not be saved.", error);
-    showToast("تعذر الحفظ على هذا الجهاز. تحقق من مساحة التخزين.", true);
+    console.error("Local cashier data could not be saved.", error);
+    showToast("تعذر الحفظ على هذا الجهاز. قد تكون مساحة التخزين ممتلئة.", true);
     return false;
   }
 }
@@ -119,7 +114,6 @@ function renderCashier() {
   if (!cashierData) return;
   renderCashierProducts();
   renderCashierCart();
-  renderCashierSuspended();
 }
 
 function renderCashierProducts() {
@@ -128,14 +122,13 @@ function renderCashierProducts() {
   const query = document.getElementById("cashierSearch").value.trim().toLocaleLowerCase("ar");
   const products = cashierData.products.filter(function (product) {
     const matchesCategory = cashierCategory === "all" || product.category === cashierCategory;
-    const matchesQuery = !query || product.name.toLocaleLowerCase("ar").includes(query) || product.code.toLocaleLowerCase("ar").includes(query);
-    return matchesCategory && matchesQuery;
+    return matchesCategory && (!query || product.name.toLocaleLowerCase("ar").includes(query));
   });
   grid.replaceChildren();
   if (!products.length) {
     const empty = document.createElement("div");
     empty.className = "cashier-empty";
-    empty.textContent = "لا توجد منتجات مطابقة للبحث.";
+    empty.textContent = cashierData.products.length ? "لا توجد منتجات مطابقة." : "أضف أول منتج لتبدأ البيع.";
     grid.appendChild(empty);
     return;
   }
@@ -143,16 +136,27 @@ function renderCashierProducts() {
     const card = document.createElement("article");
     card.className = "cashier-product-card";
     const picture = document.createElement("div");
-    picture.className = "cashier-product-picture " + product.color;
-    picture.setAttribute("aria-hidden", "true");
-    picture.textContent = product.icon;
+    picture.className = "cashier-product-picture";
+    if (product.image) {
+      const image = document.createElement("img");
+      image.src = product.image;
+      image.alt = product.name;
+      image.loading = "lazy";
+      picture.appendChild(image);
+    } else {
+      const placeholder = document.createElement("span");
+      placeholder.className = "cashier-product-placeholder";
+      placeholder.setAttribute("aria-hidden", "true");
+      placeholder.textContent = "📦";
+      picture.appendChild(placeholder);
+    }
     const details = document.createElement("div");
     details.className = "cashier-product-details";
     const name = document.createElement("h3");
     name.textContent = product.name;
-    const code = document.createElement("span");
-    code.className = "cashier-product-code";
-    code.textContent = "كود " + product.code;
+    const category = document.createElement("span");
+    category.className = "cashier-product-code";
+    category.textContent = product.category;
     const price = document.createElement("strong");
     price.className = "cashier-product-price";
     price.textContent = formatCashierMoney(product.price);
@@ -166,7 +170,7 @@ function renderCashierProducts() {
     add.disabled = product.stock === 0;
     add.setAttribute("aria-label", "إضافة " + product.name + " إلى الفاتورة");
     add.textContent = "➕";
-    details.append(name, code, price, stock);
+    details.append(name, category, price, stock);
     card.append(picture, details, add);
     grid.appendChild(card);
   });
@@ -190,9 +194,9 @@ function renderCashierCart() {
       const info = document.createElement("div");
       info.className = "cashier-cart-info";
       const name = document.createElement("strong");
-      name.textContent = product.icon + " " + product.name;
+      name.textContent = product.name;
       const lineTotal = document.createElement("span");
-      lineTotal.textContent = formatCashierMoney(product.price * line.quantity);
+      lineTotal.textContent = formatCashierMoney(line.unitPrice * line.quantity);
       info.append(name, lineTotal);
       const controls = document.createElement("div");
       controls.className = "cashier-quantity-controls";
@@ -230,61 +234,42 @@ function renderCashierTotals() {
   const subtotal = getCashierSubtotal();
   const discountInput = document.getElementById("cashierDiscount");
   const discount = discountInput.value === "" ? 0 : Number(discountInput.value);
-  const discountInvalid = !Number.isFinite(discount) || discount < 0 || discount > subtotal;
+  const invalidDiscount = !Number.isFinite(discount) || discount < 0 || discount > subtotal;
+  const total = invalidDiscount ? subtotal : subtotal - discount;
+  const paidInput = document.getElementById("cashierPaid");
+  if (cashierExactPayment) paidInput.value = String(total);
+  const paid = paidInput.value === "" ? 0 : Number(paidInput.value);
   document.getElementById("cashierSubtotal").textContent = formatCashierMoney(subtotal);
-  document.getElementById("cashierFinalTotal").textContent = formatCashierMoney(discountInvalid ? subtotal : subtotal - discount);
-  document.getElementById("cashierDiscountError").classList.toggle("hidden", !discountInvalid);
-  document.getElementById("cashierComplete").disabled = cashierCart.length === 0 || discountInvalid;
-}
-
-function renderCashierSuspended() {
-  if (!cashierData) return;
-  const list = document.getElementById("cashierSuspendedList");
-  list.replaceChildren();
-  document.getElementById("cashierSuspendedCount").textContent = String(cashierData.suspended.length);
-  if (!cashierData.suspended.length) {
-    const empty = document.createElement("span");
-    empty.className = "cashier-suspended-empty";
-    empty.textContent = "لا توجد فواتير معلقة";
-    list.appendChild(empty);
-    return;
-  }
-  cashierData.suspended.forEach(function (invoice) {
-    const row = document.createElement("div");
-    row.className = "cashier-suspended-row";
-    const summary = document.createElement("span");
-    summary.textContent = "فاتورة " + invoice.label + " · " + formatCashierMoney(invoice.total);
-    const actions = document.createElement("div");
-    actions.className = "cashier-suspended-actions";
-    actions.appendChild(createCartAction("استعادة", "استعادة الفاتورة المعلقة", invoice.id, "restore"));
-    actions.appendChild(createCartAction("🗑️", "حذف الفاتورة المعلقة", invoice.id, "delete-suspended"));
-    row.append(summary, actions);
-    list.appendChild(row);
-  });
+  document.getElementById("cashierFinalTotal").textContent = formatCashierMoney(total);
+  document.getElementById("cashierChange").textContent = formatCashierMoney(Math.max(0, paid - total));
+  document.getElementById("cashierDiscountError").classList.toggle("hidden", !invalidDiscount);
+  const paymentInvalid = !Number.isFinite(paid) || paid < 0 || (cashierPayment !== "credit" && paid < total);
+  document.getElementById("cashierComplete").disabled = cashierCart.length === 0 || invalidDiscount || paymentInvalid;
 }
 
 function handleCashierCategory(event) {
   const button = event.target.closest("[data-category]");
   if (!button) return;
   cashierCategory = button.dataset.category;
-  document.querySelectorAll(".cashier-category").forEach(function (categoryButton) {
-    const active = categoryButton === button;
-    categoryButton.classList.toggle("active", active);
-    categoryButton.setAttribute("aria-pressed", String(active));
+  document.querySelectorAll(".cashier-category").forEach(function (item) {
+    const active = item === button;
+    item.classList.toggle("active", active);
+    item.setAttribute("aria-pressed", String(active));
   });
   renderCashierProducts();
 }
 
 function handleCashierProductClick(event) {
   const button = event.target.closest("[data-product-id]");
-  if (!button || button.disabled) return;
-  addCashierProduct(button.dataset.productId);
+  if (button && !button.disabled) addCashierProduct(button.dataset.productId);
 }
 
 function handleCashierSearchKey(event) {
   if (event.key !== "Enter" || !cashierData) return;
-  const code = event.currentTarget.value.trim().toLocaleLowerCase("ar");
-  const exactMatch = cashierData.products.find(function (product) { return product.code.toLocaleLowerCase("ar") === code; });
+  const query = event.currentTarget.value.trim().toLocaleLowerCase("ar");
+  const exactMatch = cashierData.products.find(function (product) {
+    return product.name.toLocaleLowerCase("ar") === query;
+  });
   if (exactMatch) {
     event.preventDefault();
     addCashierProduct(exactMatch.id);
@@ -301,7 +286,7 @@ function addCashierProduct(productId) {
     return;
   }
   if (line) line.quantity += 1;
-  else cashierCart.push({ productId: productId, quantity: 1 });
+  else cashierCart.push({ productId: productId, quantity: 1, unitPrice: product.price });
   renderCashierCart();
 }
 
@@ -322,108 +307,157 @@ function handleCashierCartClick(event) {
   renderCashierCart();
 }
 
-function handleCashierSuspendedClick(event) {
-  const button = event.target.closest("[data-cart-action]");
-  if (!button || !cashierData) return;
-  const invoice = cashierData.suspended.find(function (item) { return item.id === button.dataset.productId; });
-  if (!invoice) return;
-  if (button.dataset.cartAction === "delete-suspended") {
-    const next = Object.assign({}, cashierData, {
-      suspended: cashierData.suspended.filter(function (item) { return item.id !== invoice.id; })
-    });
-    if (saveCashierData(next)) {
-      cashierData = next;
-      renderCashierSuspended();
-    }
-    return;
-  }
-  if (button.dataset.cartAction !== "restore") return;
-  if (cashierCart.length) {
-    showToast("أفرغ الفاتورة الحالية أو علّقها قبل استعادة فاتورة أخرى.", true);
-    return;
-  }
-  const restored = invoice.items.map(function (item) { return { productId: item.productId, quantity: item.quantity }; });
-  const available = restored.every(function (item) {
-    const product = getCashierProduct(item.productId);
-    return product && Number.isInteger(item.quantity) && item.quantity > 0 && item.quantity <= product.stock;
-  });
-  if (!available) {
-    showToast("بعض المنتجات في هذه الفاتورة لم تعد متاحة بالكمية المطلوبة.", true);
-    return;
-  }
-  const next = Object.assign({}, cashierData, {
-    suspended: cashierData.suspended.filter(function (item) { return item.id !== invoice.id; })
-  });
-  if (saveCashierData(next)) {
-    cashierData = next;
-    cashierCart = restored;
-    document.getElementById("cashierDiscount").value = String(invoice.discount || 0);
-    setCashierPayment(invoice.payment || "cash");
-    renderCashierCart();
-    renderCashierSuspended();
-  }
-}
-
 function handleCashierPayment(event) {
   const button = event.target.closest("[data-payment]");
   if (!button) return;
   setCashierPayment(button.dataset.payment);
+  renderCashierTotals();
 }
 
 function setCashierPayment(payment) {
   if (!CASHIER_PAYMENT_LABELS[payment]) return;
   cashierPayment = payment;
-  document.querySelectorAll(".cashier-payment-option").forEach(function (button) {
-    const active = button.dataset.payment === payment;
-    button.classList.toggle("active", active);
-    button.setAttribute("aria-pressed", String(active));
+  document.querySelectorAll(".cashier-payment-option").forEach(function (item) {
+    const active = item.dataset.payment === payment;
+    item.classList.toggle("active", active);
+    item.setAttribute("aria-pressed", String(active));
   });
 }
 
+function handleCashierQuickAmount(event) {
+  const button = event.target.closest("[data-amount]");
+  if (!button) return;
+  const input = document.getElementById("cashierPaid");
+  if (button.dataset.amount === "exact") {
+    cashierExactPayment = true;
+    input.value = String(getCashierTotals().total);
+  } else {
+    cashierExactPayment = false;
+    input.value = button.dataset.amount;
+  }
+  renderCashierTotals();
+}
+
 function clearCashierCart() {
-  if (!cashierCart.length) return;
-  if (!window.confirm("هل تريد مسح جميع المنتجات من الفاتورة؟")) return;
+  if (!cashierCart.length || !window.confirm("هل تريد مسح جميع المنتجات من الفاتورة؟")) return;
   cashierCart = [];
+  cashierExactPayment = true;
   document.getElementById("cashierDiscount").value = "0";
-  setCashierPayment("cash");
   renderCashierCart();
 }
 
-function suspendCashierCart() {
-  if (!cashierCart.length || !cashierData) {
-    showToast("أضف منتجاً واحداً على الأقل قبل تعليق الفاتورة.", true);
+function openProductForm() {
+  document.getElementById("shopProductForm").reset();
+  cashierProductImage = "";
+  document.getElementById("shopProductImagePreview").classList.add("hidden");
+  document.getElementById("shopProductFormError").classList.add("hidden");
+  document.getElementById("shopProductModal").classList.remove("hidden");
+}
+
+function closeProductForm() {
+  document.getElementById("shopProductModal").classList.add("hidden");
+}
+
+async function handleProductImage(event) {
+  const input = event.currentTarget;
+  const file = input.files && input.files[0];
+  if (!file) return;
+  if (!file.type || file.type.indexOf("image/") !== 0) {
+    showProductFormError("اختر ملف صورة صالحاً.");
+    input.value = "";
     return;
   }
-  const totals = getCashierTotals();
-  if (!totals.valid) {
-    showToast("تحقق من قيمة الخصم قبل تعليق الفاتورة.", true);
+  try {
+    cashierProductImage = await compressProductImage(file);
+    const preview = document.getElementById("shopProductImagePreview");
+    preview.src = cashierProductImage;
+    preview.classList.remove("hidden");
+    document.getElementById("shopProductFormError").classList.add("hidden");
+  } catch (error) {
+    console.error("Product image could not be processed.", error);
+    showProductFormError("تعذر تجهيز الصورة. جرّب صورة أصغر أو بصيغة أخرى.");
+  }
+  input.value = "";
+}
+
+function compressProductImage(file) {
+  return new Promise(function (resolve, reject) {
+    const objectUrl = URL.createObjectURL(file);
+    const image = new Image();
+    image.onload = function () {
+      URL.revokeObjectURL(objectUrl);
+      const scale = Math.min(1, 480 / Math.max(image.naturalWidth, image.naturalHeight));
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
+      canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+      const context = canvas.getContext("2d");
+      if (!context) {
+        reject(new Error("Canvas is unavailable."));
+        return;
+      }
+      context.drawImage(image, 0, 0, canvas.width, canvas.height);
+      for (let pass = 0; pass < 3; pass++) {
+        for (const quality of [0.72, 0.56, 0.4]) {
+          const result = canvas.toDataURL("image/jpeg", quality);
+          if (result.length <= 90000) {
+            resolve(result);
+            return;
+          }
+        }
+        canvas.width = Math.max(1, Math.round(canvas.width * 0.72));
+        canvas.height = Math.max(1, Math.round(canvas.height * 0.72));
+        context.drawImage(image, 0, 0, canvas.width, canvas.height);
+      }
+      reject(new Error("Compressed image exceeds the local storage limit."));
+    };
+    image.onerror = function () {
+      URL.revokeObjectURL(objectUrl);
+      reject(new Error("Image could not be decoded."));
+    };
+    image.src = objectUrl;
+  });
+}
+
+function saveCashierProduct(event) {
+  event.preventDefault();
+  if (!cashierData) return;
+  const name = document.getElementById("shopProductName").value.trim();
+  const price = Number(document.getElementById("shopProductPrice").value);
+  const stock = Number(document.getElementById("shopProductQuantity").value);
+  const category = document.getElementById("shopProductCategory").value;
+  if (!name || !Number.isFinite(price) || price <= 0 || !Number.isInteger(stock) || stock < 0 ||
+      CASHIER_CATEGORIES.indexOf(category) === -1) {
+    showProductFormError("أدخل اسم المنتج وسعراً وكمية صحيحة.");
     return;
   }
-  const now = new Date();
-  const invoice = {
-    id: String(now.getTime()) + Math.random().toString(36).slice(2, 7),
-    label: new Intl.DateTimeFormat("ar-EG", { hour: "2-digit", minute: "2-digit", timeZone: "Africa/Cairo" }).format(now),
-    items: cashierCart.map(function (line) { return { productId: line.productId, quantity: line.quantity }; }),
-    discount: totals.discount,
-    total: totals.total,
-    payment: cashierPayment
+  const product = {
+    id: createCashierId(),
+    name: name,
+    price: price,
+    stock: stock,
+    category: category,
+    image: cashierProductImage
   };
-  const next = Object.assign({}, cashierData, { suspended: cashierData.suspended.concat(invoice) });
-  if (saveCashierData(next)) {
-    cashierData = next;
-    cashierCart = [];
-    document.getElementById("cashierDiscount").value = "0";
-    setCashierPayment("cash");
-    renderCashier();
-    showToast("تم تعليق الفاتورة ويمكن استعادتها لاحقاً.");
-  }
+  const next = { products: cashierData.products.concat(product), sales: cashierData.sales };
+  if (!saveCashierData(next)) return;
+  cashierData = next;
+  closeProductForm();
+  renderCashier();
+  showToast("تم حفظ المنتج على هذا الجهاز.");
+}
+
+function showProductFormError(message) {
+  const error = document.getElementById("shopProductFormError");
+  error.textContent = message;
+  error.classList.remove("hidden");
 }
 
 function completeCashierSale() {
-  if (!cashierCart.length || !cashierData) return;
+  if (!cashierData || !cashierCart.length) return;
   const totals = getCashierTotals();
-  if (!totals.valid) {
-    showToast("قيمة الخصم غير صحيحة.", true);
+  const paid = Number(document.getElementById("cashierPaid").value || 0);
+  if (!totals.valid || (cashierPayment !== "credit" && paid < totals.total)) {
+    showToast("تحقق من الخصم والمبلغ المدفوع.", true);
     return;
   }
   const items = cashierCart.map(function (line) {
@@ -431,10 +465,9 @@ function completeCashierSale() {
     return {
       productId: product.id,
       name: product.name,
-      code: product.code,
-      price: product.price,
+      price: line.unitPrice,
       quantity: line.quantity,
-      total: product.price * line.quantity
+      total: line.unitPrice * line.quantity
     };
   });
   const unavailable = items.find(function (item) {
@@ -447,32 +480,31 @@ function completeCashierSale() {
   }
   const now = new Date();
   const sale = {
-    id: String(now.getTime()),
+    id: createCashierId(),
     dateTime: now.toISOString(),
-    date: new Intl.DateTimeFormat("ar-EG", { year: "numeric", month: "2-digit", day: "2-digit", timeZone: "Africa/Cairo" }).format(now),
-    time: new Intl.DateTimeFormat("ar-EG", { hour: "2-digit", minute: "2-digit", second: "2-digit", timeZone: "Africa/Cairo" }).format(now),
+    date: new Intl.DateTimeFormat("ar-EG", { dateStyle: "medium", timeZone: "Africa/Cairo" }).format(now),
+    time: new Intl.DateTimeFormat("ar-EG", { timeStyle: "short", timeZone: "Africa/Cairo" }).format(now),
     items: items,
-    quantity: items.reduce(function (sum, item) { return sum + item.quantity; }, 0),
     subtotal: totals.subtotal,
     discount: totals.discount,
     total: totals.total,
-    payment: cashierPayment,
-    paymentLabel: CASHIER_PAYMENT_LABELS[cashierPayment]
+    paid: paid,
+    change: Math.max(0, paid - totals.total),
+    payment: CASHIER_PAYMENT_LABELS[cashierPayment]
   };
-  const next = {
-    products: cashierData.products.map(function (product) {
-      const sold = items.find(function (item) { return item.productId === product.id; });
-      return Object.assign({}, product, { stock: product.stock - (sold ? sold.quantity : 0) });
-    }),
-    sales: cashierData.sales.concat(sale),
-    suspended: cashierData.suspended
-  };
+  const updatedProducts = cashierData.products.map(function (product) {
+    const sold = items.find(function (item) { return item.productId === product.id; });
+    return sold ? Object.assign({}, product, { stock: product.stock - sold.quantity }) : product;
+  });
+  const next = { products: updatedProducts, sales: cashierData.sales.concat(sale) };
   if (!saveCashierData(next)) return;
   cashierData = next;
   cashierCart = [];
-  document.getElementById("cashierDiscount").value = "0";
+  cashierExactPayment = true;
   setCashierPayment("cash");
+  document.getElementById("cashierDiscount").value = "0";
   renderCashier();
+  renderCashierProducts();
   showCashierSuccess();
 }
 
@@ -480,9 +512,7 @@ function showCashierSuccess() {
   const success = document.getElementById("cashierSuccess");
   success.classList.add("is-visible");
   if (cashierSuccessTimer) window.clearTimeout(cashierSuccessTimer);
-  cashierSuccessTimer = window.setTimeout(function () {
-    success.classList.remove("is-visible");
-  }, 1900);
+  cashierSuccessTimer = window.setTimeout(function () { success.classList.remove("is-visible"); }, 1800);
 }
 
 function printCashierInvoice() {
@@ -495,41 +525,52 @@ function printCashierInvoice() {
     showToast("تحقق من قيمة الخصم قبل الطباعة.", true);
     return;
   }
-  const now = new Date();
+  const paid = Number(document.getElementById("cashierPaid").value || 0);
+  const sale = {
+    date: new Intl.DateTimeFormat("ar-EG", { dateStyle: "medium", timeZone: "Africa/Cairo" }).format(new Date()),
+    time: new Intl.DateTimeFormat("ar-EG", { timeStyle: "short", timeZone: "Africa/Cairo" }).format(new Date()),
+    items: cashierCart.map(function (line) {
+      const product = getCashierProduct(line.productId);
+      return { name: product.name, quantity: line.quantity, price: line.unitPrice, total: line.unitPrice * line.quantity };
+    }),
+    subtotal: totals.subtotal,
+    discount: totals.discount,
+    total: totals.total,
+    paid: paid,
+    change: Math.max(0, paid - totals.total),
+    payment: CASHIER_PAYMENT_LABELS[cashierPayment]
+  };
+  printCashierSale(sale);
+}
+
+function printCashierSale(sale) {
   const receipt = document.getElementById("cashierPrintReceipt");
   receipt.replaceChildren();
-  appendReceiptText(receipt, "h1", "محل التموين");
+  appendReceiptText(receipt, "h1", "جمعيتي - عزبة الدبايبة");
   appendReceiptText(receipt, "p", "فاتورة بيع");
-  appendReceiptText(receipt, "p", "التاريخ: " + new Intl.DateTimeFormat("ar-EG", { dateStyle: "medium", timeZone: "Africa/Cairo" }).format(now));
-  appendReceiptText(receipt, "p", "الوقت: " + new Intl.DateTimeFormat("ar-EG", { timeStyle: "short", timeZone: "Africa/Cairo" }).format(now));
+  appendReceiptText(receipt, "p", "التاريخ: " + sale.date + " · الوقت: " + sale.time);
   const table = document.createElement("table");
   const head = document.createElement("thead");
-  const headerRow = document.createElement("tr");
-  ["الصنف", "الكمية", "السعر", "الإجمالي"].forEach(function (label) { appendReceiptText(headerRow, "th", label); });
-  head.appendChild(headerRow);
+  const header = document.createElement("tr");
+  ["الصنف", "الكمية", "السعر", "الإجمالي"].forEach(function (label) { appendReceiptText(header, "th", label); });
+  head.appendChild(header);
   const body = document.createElement("tbody");
-  cashierCart.forEach(function (line) {
-    const product = getCashierProduct(line.productId);
-    if (!product) return;
+  sale.items.forEach(function (item) {
     const row = document.createElement("tr");
-    [
-      product.name,
-      String(line.quantity),
-      formatCashierMoney(product.price),
-      formatCashierMoney(product.price * line.quantity)
-    ].forEach(function (value) { appendReceiptText(row, "td", value); });
+    [item.name, String(item.quantity), formatCashierMoney(item.price), formatCashierMoney(item.total)]
+      .forEach(function (value) { appendReceiptText(row, "td", value); });
     body.appendChild(row);
   });
   table.append(head, body);
   receipt.appendChild(table);
-  appendReceiptText(receipt, "p", "طريقة الدفع: " + CASHIER_PAYMENT_LABELS[cashierPayment]);
-  appendReceiptText(receipt, "p", "المجموع الفرعي: " + formatCashierMoney(totals.subtotal));
-  appendReceiptText(receipt, "p", "الخصم: " + formatCashierMoney(totals.discount));
-  appendReceiptText(receipt, "h2", "الإجمالي: " + formatCashierMoney(totals.total));
+  appendReceiptText(receipt, "p", "طريقة الدفع: " + sale.payment);
+  appendReceiptText(receipt, "p", "المجموع الفرعي: " + formatCashierMoney(sale.subtotal));
+  appendReceiptText(receipt, "p", "الخصم: " + formatCashierMoney(sale.discount));
+  appendReceiptText(receipt, "p", "المدفوع: " + formatCashierMoney(sale.paid));
+  appendReceiptText(receipt, "h2", "الإجمالي: " + formatCashierMoney(sale.total));
+  appendReceiptText(receipt, "p", "الباقي: " + formatCashierMoney(sale.change));
   document.body.classList.add("cashier-print-mode");
-  window.setTimeout(function () {
-    window.print();
-  }, 80);
+  window.setTimeout(function () { window.print(); }, 80);
 }
 
 function appendReceiptText(parent, tagName, text) {
@@ -547,16 +588,18 @@ function getCashierTotals() {
 }
 
 function getCashierSubtotal() {
-  return cashierCart.reduce(function (sum, line) {
-    const product = getCashierProduct(line.productId);
-    return sum + (product ? product.price * line.quantity : 0);
-  }, 0);
+  return cashierCart.reduce(function (sum, line) { return sum + line.unitPrice * line.quantity; }, 0);
 }
 
-function getCashierProduct(productId) {
-  return cashierData && cashierData.products.find(function (product) { return product.id === productId; });
+function getCashierProduct(id) {
+  return cashierData && cashierData.products.find(function (product) { return product.id === id; });
 }
 
 function formatCashierMoney(amount) {
   return new Intl.NumberFormat("ar-EG", { maximumFractionDigits: 2 }).format(amount) + " ج.م";
+}
+
+function createCashierId() {
+  if (window.crypto && typeof window.crypto.randomUUID === "function") return window.crypto.randomUUID();
+  return Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
 }

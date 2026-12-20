@@ -12,7 +12,7 @@
     <link rel="icon" href="icon.svg" type="image/svg+xml">
     <link rel="apple-touch-icon" href="icon.svg">
     <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Tajawal:wght@700;800;900&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="styles.css?v=9">
+    <link rel="stylesheet" href="styles.css?v=10">
 </head>
 <body>
 
@@ -159,10 +159,10 @@
                     <h2 class="panel-title">إدارة المحل</h2>
                     <div id="shopModuleList" class="shop-module-grid">
                         <button class="panel-card shop-module-card" type="button" data-shop-title="الكاشير">🛒 الكاشير</button>
-                        <button class="panel-card shop-module-card" type="button" data-shop-title="المخزون">المخزون</button>
-                        <button class="panel-card shop-module-card" type="button" data-shop-title="السلع">السلع</button>
-                        <button class="panel-card shop-module-card" type="button" data-shop-title="المبيعات">المبيعات</button>
-                        <button class="panel-card shop-module-card" type="button" data-shop-title="طباعة الأكواد">طباعة الأكواد</button>
+                        <button class="panel-card shop-module-card" type="button" data-shop-title="المخزون">📦 المخزون</button>
+                        <button class="panel-card shop-module-card" type="button" data-shop-title="السلع">🧺 السلع</button>
+                        <button class="panel-card shop-module-card" type="button" data-shop-title="المبيعات">📊 المبيعات</button>
+                        <button class="panel-card shop-module-card" type="button" data-shop-title="طباعة الأكواد">🏷️ طباعة الأكواد</button>
                     </div>
                     <div id="shopPlaceholder" class="panel-card hidden">
                         <div class="shop-placeholder-heading">
@@ -173,34 +173,24 @@
                     </div>
                     <div id="cashierView" class="cashier-view hidden">
                         <div class="cashier-heading">
-                            <div>
-                                <p class="cashier-kicker">نقطة بيع سريعة</p>
-                                <h3>🛒 الكاشير</h3>
+                            <div><p class="cashier-kicker">متجر محلي يعمل دون إنترنت</p><h3>🛒 الكاشير</h3></div>
+                            <div class="cashier-heading-actions">
+                                <span class="cashier-local-status">💾 محفوظ على هذا الجهاز</span>
+                                <button id="cashierBack" class="btn btn-outline" type="button">↩️ رجوع</button>
                             </div>
-                            <button id="cashierBack" class="btn btn-outline" type="button">↩️ رجوع لإدارة المحل</button>
                         </div>
                         <div id="cashierNotice" class="cashier-notice hidden" role="alert"></div>
                         <div class="cashier-layout">
                             <section class="cashier-cart panel-card" aria-label="الفاتورة">
-                                <div class="cashier-section-heading">
-                                    <h3>🧾 الفاتورة</h3>
-                                    <span id="cashierItemCount" class="cashier-count">0 صنف</span>
-                                </div>
+                                <div class="cashier-section-heading"><h3>🧾 الفاتورة</h3><span id="cashierItemCount" class="cashier-count">0 صنف</span></div>
                                 <div id="cashierCartItems" class="cashier-cart-items"></div>
-                                <div class="cashier-suspended">
-                                    <div class="cashier-section-heading">
-                                        <h4>⏸️ الفواتير المعلقة</h4>
-                                        <span id="cashierSuspendedCount" class="cashier-count">0</span>
-                                    </div>
-                                    <div id="cashierSuspendedList" class="cashier-suspended-list"></div>
-                                </div>
                                 <div class="cashier-totals">
                                     <div><span>إجمالي الكمية</span><strong id="cashierQuantityTotal">0</strong></div>
                                     <div><span>المجموع الفرعي</span><strong id="cashierSubtotal">0 ج.م</strong></div>
                                     <label for="cashierDiscount">الخصم (ج.م)</label>
                                     <input id="cashierDiscount" class="field" type="number" min="0" step="0.01" value="0" inputmode="decimal">
                                     <div class="cashier-final-total"><span>الإجمالي النهائي</span><strong id="cashierFinalTotal">0 ج.م</strong></div>
-                                    <p id="cashierDiscountError" class="cashier-error hidden">الخصم لا يمكن أن يتجاوز المجموع الفرعي.</p>
+                                    <p id="cashierDiscountError" class="cashier-error hidden">تحقق من قيمة الخصم.</p>
                                 </div>
                                 <div class="cashier-payment">
                                     <h4>طريقة الدفع</h4>
@@ -210,34 +200,45 @@
                                         <button class="cashier-payment-option" type="button" data-payment="credit" aria-pressed="false">🧾 آجل</button>
                                     </div>
                                 </div>
+                                <div class="cashier-paid-box">
+                                    <label for="cashierPaid">المدفوع</label>
+                                    <input id="cashierPaid" class="field" type="number" min="0" step="0.01" value="0" inputmode="decimal">
+                                    <div id="cashierQuickAmounts" class="cashier-quick-amounts">
+                                        <button type="button" data-amount="10">10</button><button type="button" data-amount="20">20</button>
+                                        <button type="button" data-amount="50">50</button><button type="button" data-amount="100">100</button>
+                                        <button type="button" data-amount="200">200</button><button type="button" data-amount="500">500</button>
+                                        <button type="button" data-amount="exact">بالظبط</button>
+                                    </div>
+                                    <div class="cashier-change-row"><span>الباقي</span><strong id="cashierChange">0 ج.م</strong></div>
+                                </div>
                                 <div class="cashier-actions">
                                     <button id="cashierClear" class="btn btn-outline" type="button">🗑️ مسح الكل</button>
-                                    <button id="cashierSuspend" class="btn btn-outline" type="button">⏸️ تعليق الفاتورة</button>
                                     <button id="cashierComplete" class="btn btn-primary" type="button" disabled>✅ إتمام البيع</button>
                                     <button id="cashierPrint" class="btn btn-outline" type="button">🖨️ طباعة الفاتورة</button>
                                 </div>
                             </section>
                             <section class="cashier-products" aria-label="المنتجات">
-                                <div class="cashier-search">
-                                    <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-                                    <input id="cashierSearch" type="search" placeholder="ابحث باسم المنتج أو الكود / الباركود..." autocomplete="off" aria-label="ابحث عن منتج أو امسح الباركود">
-                                    <button id="cashierSearchClear" type="button" aria-label="مسح البحث">×</button>
+                                <div class="cashier-product-toolbar">
+                                    <div class="cashier-search">
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                                        <input id="cashierSearch" type="search" placeholder="ابحث باسم المنتج أو الكود..." autocomplete="off" aria-label="ابحث عن منتج">
+                                        <button id="cashierSearchClear" type="button" aria-label="مسح البحث">×</button>
+                                    </div>
+                                    <button id="cashierAddProduct" class="btn btn-primary" type="button">➕ إضافة منتج</button>
                                 </div>
                                 <div id="cashierCategories" class="cashier-categories" aria-label="تصنيفات المنتجات">
-                                    <button class="cashier-category active" type="button" data-category="all" aria-pressed="true">🛍️ الكل</button>
-                                    <button class="cashier-category" type="button" data-category="provisions" aria-pressed="false">🍚 تموين</button>
-                                    <button class="cashier-category" type="button" data-category="cleaning" aria-pressed="false">🧼 منظفات</button>
-                                    <button class="cashier-category" type="button" data-category="dairy" aria-pressed="false">🥛 ألبان</button>
-                                    <button class="cashier-category" type="button" data-category="drinks" aria-pressed="false">🥤 مشروبات</button>
-                                    <button class="cashier-category" type="button" data-category="other" aria-pressed="false">📦 أخرى</button>
+                                    <button class="cashier-category active" type="button" data-category="all" aria-pressed="true">الكل</button>
+                                    <button class="cashier-category" type="button" data-category="تموين" aria-pressed="false">تموين</button>
+                                    <button class="cashier-category" type="button" data-category="منظفات" aria-pressed="false">منظفات</button>
+                                    <button class="cashier-category" type="button" data-category="ألبان" aria-pressed="false">ألبان</button>
+                                    <button class="cashier-category" type="button" data-category="مشروبات" aria-pressed="false">مشروبات</button>
+                                    <button class="cashier-category" type="button" data-category="أخرى" aria-pressed="false">أخرى</button>
                                 </div>
                                 <div id="cashierProductGrid" class="cashier-product-grid"></div>
                             </section>
                         </div>
                         <div id="cashierSuccess" class="cashier-success" role="status" aria-live="polite">
-                            <div class="cashier-success-icon">✓</div>
-                            <strong>تم البيع بنجاح</strong>
-                            <span>تم حفظ الفاتورة على هذا الجهاز</span>
+                            <div class="cashier-success-icon">✓</div><strong>تم البيع بنجاح</strong><span>تم حفظ الفاتورة محلياً</span>
                         </div>
                         <div id="cashierPrintReceipt" class="cashier-print-receipt"></div>
                     </div>
@@ -345,6 +346,36 @@
             <div class="modal-actions">
                 <button class="btn btn-primary" type="submit">متابعة</button>
                 <button id="namesMoveCancel" class="btn btn-outline" type="button">إلغاء</button>
+            </div>
+        </form>
+    </div>
+
+    <div id="shopProductModal" class="modal-overlay hidden">
+        <form id="shopProductForm" class="modal-card shop-product-form">
+            <h2 class="panel-title">إضافة منتج</h2>
+            <label for="shopProductName">اسم المنتج</label>
+            <input id="shopProductName" class="field" maxlength="100" required>
+            <label for="shopProductPrice">السعر (ج.م)</label>
+            <input id="shopProductPrice" class="field" type="number" min="0.01" step="0.01" required>
+            <label for="shopProductQuantity">الكمية</label>
+            <input id="shopProductQuantity" class="field" type="number" min="0" step="1" required>
+            <label for="shopProductCategory">التصنيف</label>
+            <select id="shopProductCategory" class="field">
+                <option value="تموين">تموين</option><option value="منظفات">منظفات</option><option value="ألبان">ألبان</option>
+                <option value="مشروبات">مشروبات</option><option value="أخرى" selected>أخرى</option>
+            </select>
+            <label>صورة المنتج (اختياري)</label>
+            <div class="shop-image-actions">
+                <button id="shopTakePhoto" class="btn btn-outline" type="button">📷 تصوير</button>
+                <button id="shopChoosePhoto" class="btn btn-outline" type="button">🖼️ من الجهاز</button>
+                <input id="shopCameraInput" class="hidden" type="file" accept="image/*" capture="environment">
+                <input id="shopGalleryInput" class="hidden" type="file" accept="image/*">
+            </div>
+            <img id="shopProductImagePreview" class="shop-product-preview hidden" alt="معاينة صورة المنتج">
+            <div id="shopProductFormError" class="cashier-error hidden" role="alert"></div>
+            <div class="modal-actions">
+                <button class="btn btn-primary" type="submit">حفظ المنتج</button>
+                <button id="shopProductCancel" class="btn btn-outline" type="button">إلغاء</button>
             </div>
         </form>
     </div>
