@@ -1552,3 +1552,72 @@ body { background: var(--bg); color: var(--text-primary); }
 
 .names-more { width: 100%; margin-top: 8px; }
 .name-row .sheet-label { color: var(--primary); background: var(--primary-light); border-radius: 9px; padding: 4px 8px; font-size: 11px; font-weight: 800; }
+
+
+/* Mobile header alignment and refined dark palette. */
+[data-theme="dark"] {
+  --bg: #17211C;
+  --surface: #202B25;
+  --surface-alt: #28362E;
+  --input-bg: #26342D;
+  --border: #35463C;
+  --text-primary: #F3F7F4;
+  --text-secondary: #BAC8BF;
+  --text-tertiary: #94A49A;
+  --text-placeholder: #A8B5AC;
+  --primary: #65C99B;
+  --primary-dark: #25845F;
+  --primary-mid: #37A879;
+  --primary-light: #284638;
+  --primary-soft: #1F3328;
+  --shadow-ios: 0 3px 14px rgba(0,0,0,.20);
+  --shadow-btn: 0 5px 14px rgba(0,0,0,.22);
+}
+[data-theme="dark"] .app-header {
+  background: linear-gradient(115deg, #0C4937 0%, #0D6047 60%, #117553 100%);
+  box-shadow: 0 4px 14px rgba(4,35,25,.24);
+}
+[data-theme="dark"] .btn-outline {
+  background: #263B30;
+  border-color: #456B57;
+  color: #D8F2E3;
+}
+[data-theme="dark"] .search-box,
+[data-theme="dark"] .empty-state,
+[data-theme="dark"] .panel-card,
+[data-theme="dark"] .card,
+[data-theme="dark"] .metric,
+[data-theme="dark"] .name-row {
+  background: var(--surface);
+  border-color: var(--border);
+}
+
+@media (max-width: 768px) {
+  .mobile-header-title {
+    position: relative;
+    justify-content: center;
+    min-height: 40px;
+    padding-inline: 48px;
+  }
+  .mobile-menu-button {
+    position: absolute;
+    inset-inline-start: 0;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 38px;
+    height: 38px;
+    flex: 0 0 38px;
+    background: rgba(255,255,255,.12);
+    border-color: rgba(255,255,255,.30);
+    padding: 0;
+  }
+  .mobile-menu-button span { background: #F5FFF8; }
+  .mobile-app-title {
+    max-width: 100%;
+    padding: 0;
+    background: transparent !important;
+    color: #FFFFFF !important;
+    font-size: 18px;
+    line-height: 1.25;
+  }
+}

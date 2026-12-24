@@ -198,3 +198,26 @@ html.light body.toggle-app-sidebar,
 html[data-theme="light"] body.toggle-app-sidebar .app-main,
 body.light.toggle-app-sidebar .app-main,
 html.light body.toggle-app-sidebar .app-main { background: #F4F7F5 !important; }
+
+
+/* Keep the title and hamburger clear of the compact header control styling. */
+body.toggle-app-sidebar .app-header button:not(.mobile-menu-button):not(.mobile-app-title):not(.sidebar-toggle-button) {
+  background: rgba(255,255,255,.92) !important;
+  color: #0B6048 !important;
+  border-color: rgba(255,255,255,.70) !important;
+}
+body.toggle-app-sidebar .app-header button:not(.mobile-menu-button):not(.mobile-app-title):not(.sidebar-toggle-button) * {
+  color: #0B6048 !important;
+}
+body.toggle-app-sidebar .app-header .mobile-menu-button {
+  background: rgba(255,255,255,.12) !important;
+  border-color: rgba(255,255,255,.34) !important;
+}
+body.toggle-app-sidebar .app-header .mobile-menu-button span {
+  background: #F5FFF8 !important;
+}
+body.toggle-app-sidebar .app-header .mobile-app-title {
+  background: transparent !important;
+  color: #FFFFFF !important;
+  border: 0 !important;
+}
