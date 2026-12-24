@@ -290,9 +290,9 @@ table.data tr:last-child td { border-bottom: none; }
 }
 [data-theme="light"] { color-scheme: light; }
 
-body, body * {
-  transition: background-color 0.3s ease, color 0.3s ease, border-color 0.3s ease,
-    box-shadow 0.3s ease, transform 0.3s ease;
+.app-header, .panel-card, .card, .metric, .btn, .field, .nav-item, .bottom-nav {
+  transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease,
+    box-shadow 0.2s ease, transform 0.2s ease;
 }
 
 [data-theme="dark"] .login-card,
@@ -1549,3 +1549,6 @@ body { background: var(--bg); color: var(--text-primary); }
 [data-theme="dark"] .list-plain .li,
 [data-theme="dark"] .empty-state,
 [data-theme="dark"] .table-wrap { background: var(--surface); border-color: var(--border); }
+
+.names-more { width: 100%; margin-top: 8px; }
+.name-row .sheet-label { color: var(--primary); background: var(--primary-light); border-radius: 9px; padding: 4px 8px; font-size: 11px; font-weight: 800; }

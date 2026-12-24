@@ -4,6 +4,8 @@ let sheetsList = [];
 let sheetsLoaded = false;
 let editingNameItem = null;
 let movingNameItem = null;
+let namesRenderLimit = 100;
+let namesSearchTimer = 0;
 
 function namesInit() {
   if (namesInitDone) return;
@@ -30,11 +32,19 @@ function namesInit() {
   });
   document.getElementById("dupConfirm").addEventListener("click", function () { doAddName(true); });
   document.getElementById("dupCancel").addEventListener("click", hideDupWarning);
-  document.getElementById("listSheetSelect").addEventListener("change", renderNamesList);
-  document.getElementById("namesSearchInput").addEventListener("input", renderNamesList);
+  document.getElementById("listSheetSelect").addEventListener("change", function () {
+    namesRenderLimit = 100;
+    renderNamesList();
+  });
+  document.getElementById("namesSearchInput").addEventListener("input", function () {
+    clearTimeout(namesSearchTimer);
+    namesRenderLimit = 100;
+    namesSearchTimer = setTimeout(renderNamesList, 90);
+  });
   document.getElementById("clearNamesSearch").addEventListener("click", function () {
     const input = document.getElementById("namesSearchInput");
     input.value = "";
+    namesRenderLimit = 100;
     input.focus();
     renderNamesList();
   });
@@ -59,15 +69,21 @@ async function loadSheetsList() {
   sheetsList = res.sheets;
   sheetsLoaded = true;
   fillSelect("addSheetSelect", sheetsList);
-  fillSelect("listSheetSelect", sheetsList);
+  fillSelect("listSheetSelect", sheetsList, true);
   fillSelect("replaceSheetSelect", sheetsList);
   fillReplaceSources();
   renderNamesList();
 }
 
-function fillSelect(id, items) {
+function fillSelect(id, items, includeAll) {
   const sel = document.getElementById(id);
   sel.innerHTML = "";
+  if (includeAll) {
+    const all = document.createElement("option");
+    all.value = "";
+    all.textContent = "\u0643\u0644 \u0627\u0644\u0634\u064a\u062a\u0627\u062a";
+    sel.appendChild(all);
+  }
   items.forEach(function (s) {
     const o = document.createElement("option");
     o.value = s; o.textContent = s;
@@ -146,30 +162,51 @@ function renderNamesList() {
   const box = document.getElementById("namesList");
   const sheet = document.getElementById("listSheetSelect").value;
   const query = document.getElementById("namesSearchInput").value.trim();
-  const rows = allNames.filter(function (n) { return n.sheet === sheet; })
-                       .filter(function (n) { return !query || flexibleSearch(query, n.name); })
-                       .sort(function (a, b) { return a.row - b.row; });
+  const rows = allNames.filter(function (n) {
+    return (!sheet || n.sheet === sheet) && (!query || flexibleSearch(query, n.name));
+  }).sort(function (a, b) {
+    if (sheet) return a.row - b.row;
+    return String(a.sheet).localeCompare(String(b.sheet), "ar") || a.row - b.row;
+  });
   if (!rows.length) {
-    box.innerHTML = '<div class="empty-state">' + (query ? "لا توجد أسماء مطابقة." : "لا توجد أسماء في هذا الشيت.") + "</div>";
+    const emptyMessage = query
+      ? "\u0644\u0627 \u062a\u0648\u062c\u062f \u0623\u0633\u0645\u0627\u0621 \u0645\u0637\u0627\u0628\u0642\u0629."
+      : (sheet ? "\u0644\u0627 \u062a\u0648\u062c\u062f \u0623\u0633\u0645\u0627\u0621 \u0641\u064a \u0647\u0630\u0627 \u0627\u0644\u0634\u064a\u062a." : "\u0644\u0627 \u062a\u0648\u062c\u062f \u0623\u0633\u0645\u0627\u0621 \u0641\u064a \u0627\u0644\u0634\u064a\u062a\u0627\u062a.");
+    box.innerHTML = '<div class="empty-state">' + emptyMessage + "</div>";
     return;
   }
-  box.innerHTML = "";
-  rows.forEach(function (item) {
+  const visibleRows = rows.slice(0, namesRenderLimit);
+  const fragment = document.createDocumentFragment();
+  visibleRows.forEach(function (item) {
     const rowEl = document.createElement("div");
     rowEl.className = "name-row";
-    rowEl.innerHTML = '<span class="serial"></span><span class="n"></span>' +
+    rowEl.innerHTML = '<span class="serial"></span><span class="n"></span><span class="sheet-label"></span>' +
       (session.role === "owner"
-        ? '<button class="icon-action edit-btn">تعديل</button><button class="icon-action move-btn">نقل</button><button class="icon-action danger archive-btn">أرشفة</button>' : "");
+        ? '<button class="icon-action edit-btn">\u062a\u0639\u062f\u064a\u0644</button><button class="icon-action move-btn">\u0646\u0642\u0644</button><button class="icon-action danger archive-btn">\u0623\u0631\u0634\u0641\u0629</button>' : "");
     rowEl.querySelector(".serial").textContent = item.serial || "";
     rowEl.querySelector(".n").textContent = item.name;
+    rowEl.querySelector(".sheet-label").textContent = sheet ? "" : (item.sheet || "");
+    rowEl.querySelector(".sheet-label").classList.toggle("hidden", !!sheet);
     rowEl.appendChild(createCardDataDetails(item, true));
     if (session.role === "owner") {
       rowEl.querySelector(".edit-btn").addEventListener("click", function () { startEdit(item); });
       rowEl.querySelector(".move-btn").addEventListener("click", function () { startMove(item); });
       rowEl.querySelector(".archive-btn").addEventListener("click", function () { askArchive(item); });
     }
-    box.appendChild(rowEl);
+    fragment.appendChild(rowEl);
   });
+  box.replaceChildren(fragment);
+  if (rows.length > visibleRows.length) {
+    const more = document.createElement("button");
+    more.type = "button";
+    more.className = "btn btn-outline names-more";
+    more.textContent = "\u0639\u0631\u0636 \u0627\u0644\u0645\u0632\u064a\u062f (" + visibleRows.length + " / " + rows.length + ")";
+    more.addEventListener("click", function () {
+      namesRenderLimit += 100;
+      renderNamesList();
+    });
+    box.appendChild(more);
+  }
 }
 
 function startEdit(item) {

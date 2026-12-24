@@ -13,14 +13,16 @@ function loadGisScript() {
     if (window.google && google.accounts && google.accounts.id) { resolve(); return; }
     const existing = document.querySelector('script[src="https://accounts.google.com/gsi/client"]');
     if (existing) {
-      existing.addEventListener("load", resolve);
-      existing.addEventListener("error", reject);
+      if (existing.dataset.gisLoaded === "true") { resolve(); return; }
+      existing.addEventListener("load", resolve, { once: true });
+      existing.addEventListener("error", function () { existing.remove(); reject(new Error("Google Identity Services failed to load.")); }, { once: true });
       return;
     }
     const s = document.createElement("script");
     s.src = "https://accounts.google.com/gsi/client";
     s.async = true; s.defer = true;
-    s.onload = resolve; s.onerror = reject;
+    s.onload = function () { s.dataset.gisLoaded = "true"; resolve(); };
+    s.onerror = function () { s.remove(); reject(new Error("Google Identity Services failed to load.")); };
     document.head.appendChild(s);
   });
 }
@@ -36,40 +38,39 @@ function saveSession() { localStorage.setItem(SESSION_KEY, JSON.stringify(sessio
 function touchActivity() { localStorage.setItem(ACTIVITY_KEY, String(Date.now())); }
 
 async function initAuth() {
-  try {
-    await loadGisScript();
-  } catch (e) {
-    showLogin("تعذر تحميل جوجل، تأكد من النت... بنحاول تاني.");
-    setTimeout(initAuth, 3000);
-    return;
-  }
-  google.accounts.id.initialize({
-    client_id: GOOGLE_CLIENT_ID,
-    callback: onGoogleCredential,
-    auto_select: true,
-    cancel_on_tap_outside: false
-  });
   const last = parseInt(localStorage.getItem(ACTIVITY_KEY) || "0", 10);
   if (last && Date.now() - last > INACTIVITY_LIMIT) localStorage.removeItem(SESSION_KEY);
   const saved = localStorage.getItem(SESSION_KEY);
   if (saved) {
     try { session = JSON.parse(saved); } catch (e) { session = { token: null }; }
     if (session.token && session.expiry > Date.now() + 60 * 1000) {
-      const res = await apiCall("login", { idToken: session.token });
-      if (res.success) { onAuthSuccess(res); startSessionKeeper(); return; }
-      if (res.error === "INVALID_TOKEN") {
-        trySilentRefresh();
-        return;
-      }
-      session = { token: null };
-      if (res.error !== "SHOP_CODE_REQUIRED") showLoginError(res.ar || "انتهت الجلسة، سجّل الدخول مرة أخرى.");
-    } else {
-      session = { token: null };
-      trySilentRefresh();
+      // Restore the app immediately; the first data request validates this saved token.
+      onAuthSuccess({ role: session.role, name: session.name, email: session.email });
+      loadGisScript().then(initializeGoogleIdentity).catch(function () {});
       return;
     }
+    session = { token: null };
   }
   showLogin();
+  loadGisScript().then(initializeGoogleIdentity).catch(function () {
+    showLogin("\u062a\u0639\u0630\u0631 \u062a\u062d\u0645\u064a\u0644 \u062c\u0648\u062c\u0644\u060c \u062a\u0623\u0643\u062f \u0645\u0646 \u0627\u0644\u0625\u0646\u062a\u0631\u0646\u062a \u062b\u0645 \u062d\u0627\u0648\u0644 \u0645\u0631\u0629 \u0623\u062e\u0631\u0649.");
+    setTimeout(function () {
+      loadGisScript().then(initializeGoogleIdentity).catch(function () {});
+    }, 3000);
+  });
+}
+
+function initializeGoogleIdentity() {
+  google.accounts.id.initialize({
+    client_id: GOOGLE_CLIENT_ID,
+    callback: onGoogleCredential,
+    auto_select: true,
+    cancel_on_tap_outside: false
+  });
+  if (session.token && session.expiry > Date.now()) {
+    startSessionKeeper();
+    return;
+  }
   renderGoogleButton();
   trySilentRefresh();
 }

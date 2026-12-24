@@ -4,7 +4,7 @@
   try {
     var styleLink = document.createElement("link");
     styleLink.rel = "stylesheet";
-    styleLink.href = "sidebar.css?v=5";
+    styleLink.href = "sidebar.css?v=6";
     document.head.appendChild(styleLink);
 
     function setup() {

@@ -3,6 +3,8 @@ let allNames = [];
 let isLoading = false;
 let authReady = false;
 let currentScreen = "home";
+let mobileBackReady = false;
+let namesLoadPromise = null;
 
 function cairoParts() {
   const p = new Intl.DateTimeFormat("en", { timeZone: "Africa/Cairo", year: "numeric", month: "numeric" }).formatToParts(new Date());
@@ -130,8 +132,7 @@ document.addEventListener("DOMContentLoaded", function () {
     const cb = modalCallback; modalCallback = null;
     if (cb) cb();
   });
-  initAuth();
-  setTimeout(function () { if (typeof namesInit === "function") namesInit(); }, 1000);
+  if (typeof namesInit === "function") namesInit();
 });
 
 function navClick(e) {
@@ -669,10 +670,48 @@ function showToast(message, isError) {
 }
 
 /* Called by auth.js after successful login */
+
+function setupMobileBackNavigation() {
+  if (mobileBackReady || !window.matchMedia("(max-width: 768px)").matches) return;
+  mobileBackReady = true;
+  history.pushState({ tamweenApp: true }, "", location.href);
+  window.addEventListener("popstate", function () {
+    if (document.body.classList.contains("drawer-open")) {
+      closeMobileDrawer();
+      history.pushState({ tamweenApp: true }, "", location.href);
+      return;
+    }
+    if (document.body.classList.contains("sidebar-open")) {
+      document.body.classList.remove("sidebar-open");
+      const sideNav = document.getElementById("sideNav");
+      const sidebarToggle = document.getElementById("sidebarToggleButton");
+      if (sideNav) sideNav.setAttribute("aria-hidden", "true");
+      if (sidebarToggle) sidebarToggle.setAttribute("aria-expanded", "false");
+      history.pushState({ tamweenApp: true }, "", location.href);
+      return;
+    }
+    if (currentScreen !== "home") {
+      ["modalOverlay", "namesEditModal", "namesMoveModal"].forEach(function (id) {
+        const modal = document.getElementById(id);
+        if (modal) modal.classList.add("hidden");
+      });
+      if (typeof closeNamesEdit === "function") closeNamesEdit();
+      if (typeof closeNamesMove === "function") closeNamesMove();
+      switchScreen("home");
+      history.pushState({ tamweenApp: true }, "", location.href);
+    }
+  });
+}
+
 function onAuthReady() {
   if (authReady) return;
+  if (!window.appModulesReady) {
+    window.addEventListener("appmodulesready", onAuthReady, { once: true });
+    return;
+  }
   authReady = true;
   applyRoleVisibility();
+  setupMobileBackNavigation();
   setupMonthSelector();
   refreshAll(false);
   setInterval(function () { if (!document.hidden) refreshAll(true); }, 120000);
@@ -707,19 +746,28 @@ function setupMonthSelector() {
 }
 
 async function loadNames(silent) {
-  if (!silent) resultsContainer.innerHTML = '<div class="empty-state">جاري تحميل البيانات...</div>';
-  const res = await apiCall("getNames");
-  if (res.success) {
-    allNames = res.data;
-    archiveMismatchedYearLocally();
-    updateActiveYearLabel();
-    checkYearConsistency();
-    handleSearch();
-    return true;
-  } else if (!silent) {
-    resultsContainer.innerHTML = '<div class="empty-state" style="color:var(--error)">' + (res.ar || res.error) + "</div>";
+  if (namesLoadPromise) return namesLoadPromise;
+  if (!silent) resultsContainer.innerHTML = '<div class="empty-state">???? ????? ????????...</div>';
+  namesLoadPromise = (async function () {
+    const res = await apiCall("getNames");
+    if (res.success) {
+      allNames = res.data;
+      archiveMismatchedYearLocally();
+      updateActiveYearLabel();
+      checkYearConsistency();
+      handleSearch();
+      return true;
+    }
+    if (!silent) {
+      resultsContainer.innerHTML = '<div class="empty-state" style="color:var(--error)">' + (res.ar || res.error) + "</div>";
+    }
+    return false;
+  })();
+  try {
+    return await namesLoadPromise;
+  } finally {
+    namesLoadPromise = null;
   }
-  return false;
 }
 
 function updateActiveYearLabel() {
