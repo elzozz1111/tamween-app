@@ -6,6 +6,7 @@ let editingNameItem = null;
 let movingNameItem = null;
 let namesRenderLimit = 100;
 let namesSearchTimer = 0;
+let archivedNameItems = [];
 
 function namesInit() {
   if (namesInitDone) return;
@@ -49,6 +50,12 @@ function namesInit() {
     renderNamesList();
   });
   document.getElementById("namesEditForm").addEventListener("submit", saveEditedName);
+  document.getElementById("namesEditForm").addEventListener("keydown", function (event) {
+    if (event.key !== "Enter") return;
+    event.preventDefault();
+    if (!event.repeat) this.requestSubmit();
+  });
+  document.getElementById("archiveSearchInput").addEventListener("input", renderArchivedNameItems);
   document.getElementById("namesEditCancel").addEventListener("click", closeNamesEdit);
   document.getElementById("namesEditPasswordToggle").addEventListener("click", toggleNamesEditPassword);
   document.getElementById("namesMoveForm").addEventListener("submit", confirmNamesMove);
@@ -252,7 +259,7 @@ async function saveEditedName(event) {
     showToast("يرجى إدخال الاسم", true);
     return;
   }
-  if (!/^[1-9]\d*$/.test(cardMembers)) {
+  if (cardMembers && !/^[1-9]\d*$/.test(cardMembers)) {
     showToast("أدخل عدد أفراد صحيحاً أكبر من صفر.", true);
     return;
   }
@@ -362,28 +369,62 @@ function askArchive(item) {
 
 async function renderArchiveList() {
   const box = document.getElementById("archiveList");
-  box.innerHTML = '<div class="empty-state">جاري التحميل...</div>';
+  box.innerHTML = '<div class="empty-state">\u062c\u0627\u0631\u064a \u0627\u0644\u062a\u062d\u0645\u064a\u0644...</div>';
   const res = await apiCall("getArchived");
-  if (!res.success) { box.innerHTML = '<div class="empty-state">' + (res.ar || "خطأ") + "</div>"; return; }
-  if (!res.items.length) { box.innerHTML = '<div class="empty-state">لا توجد أسماء مؤرشفة.</div>'; return; }
+  if (!res.success) { box.innerHTML = '<div class="empty-state">' + (res.ar || "\u062e\u0637\u0623") + "</div>"; return; }
+  archivedNameItems = res.items || [];
+  renderArchivedNameItems();
+}
+
+function renderArchivedNameItems() {
+  const box = document.getElementById("archiveList");
+  if (!box) return;
+  const query = document.getElementById("archiveSearchInput").value.trim();
+  const items = archivedNameItems.filter(function (item) {
+    return !query || flexibleSearch(query, item.name || "");
+  });
+  if (!items.length) {
+    box.innerHTML = '<div class="empty-state">' + (query ? "\u0644\u0627 \u062a\u0648\u062c\u062f \u0623\u0633\u0645\u0627\u0621 \u0645\u0637\u0627\u0628\u0642\u0629 \u0644\u0644\u0628\u062d\u062b." : "\u0644\u0627 \u062a\u0648\u062c\u062f \u0623\u0633\u0645\u0627\u0621 \u0645\u0624\u0631\u0634\u0641\u0629.") + "</div>";
+    return;
+  }
   box.innerHTML = "";
-  res.items.forEach(function (it) {
+  const nameCounts = Object.create(null);
+  archivedNameItems.forEach(function (item) {
+    const key = normalizeArabic(item.name || "").toLowerCase();
+    if (key) nameCounts[key] = (nameCounts[key] || 0) + 1;
+  });
+  items.forEach(function (item) {
     const rowEl = document.createElement("div");
     rowEl.className = "name-row";
-    rowEl.innerHTML = '<span class="n"></span><span class="serial"></span><button class="icon-action restore-btn">استرجاع</button>';
-    rowEl.querySelector(".n").textContent = it.name;
-    rowEl.querySelector(".serial").textContent = it.sheet;
+    rowEl.innerHTML = '<span class="n"></span><span class="serial"></span><span class="archive-duplicate hidden">\u0645\u0643\u0631\u0631</span><button class="icon-action restore-btn">\u0627\u0633\u062a\u0631\u062c\u0627\u0639</button><button class="icon-action danger archive-delete-btn">\u062d\u0630\u0641</button>';
+    rowEl.querySelector(".n").textContent = item.name || "";
+    rowEl.querySelector(".serial").textContent = item.sheet || "";
+    const key = normalizeArabic(item.name || "").toLowerCase();
+    rowEl.querySelector(".archive-duplicate").classList.toggle("hidden", (nameCounts[key] || 0) < 2);
     rowEl.querySelector(".restore-btn").addEventListener("click", function () {
-      confirmDialog("سيتم إرجاع الاسم «" + it.name + "» إلى شيت " + it.sheet + " بكل علاماته السابقة.", async function () {
-        const r = await apiCall("restoreName", { archiveRow: it.row });
-        showToast(r.success ? "تم الاسترجاع" : (r.ar || "فشل الاسترجاع"), !r.success);
-        if (r.success) { loadNames(true); renderArchiveList(); }
-      }, "استرجاع");
+      confirmDialog("\u0633\u064a\u062a\u0645 \u0625\u0631\u062c\u0627\u0639 \u0627\u0644\u0627\u0633\u0645 \u00ab" + item.name + "\u00bb \u0625\u0644\u0649 \u0634\u064a\u062a " + item.sheet + " \u0628\u0643\u0644 \u0639\u0644\u0627\u0645\u0627\u062a\u0647 \u0627\u0644\u0633\u0627\u0628\u0642\u0629.", async function () {
+        const result = await apiCall("restoreName", { archiveRow: item.row });
+        showToast(result.success ? "\u062a\u0645 \u0627\u0644\u0627\u0633\u062a\u0631\u062c\u0627\u0639" : (result.ar || "\u0641\u0634\u0644 \u0627\u0644\u0627\u0633\u062a\u0631\u062c\u0627\u0639"), !result.success);
+        if (result.success) {
+          loadNames(true);
+          renderArchiveList();
+        }
+      }, "\u0627\u0633\u062a\u0631\u062c\u0627\u0639");
+    });
+    rowEl.querySelector(".archive-delete-btn").addEventListener("click", function () {
+      confirmDialog("\u062d\u0630\u0641 \u00ab" + item.name + "\u00bb \u0646\u0647\u0627\u0626\u064a\u0627\u064b \u0645\u0646 \u0627\u0644\u0645\u062d\u0630\u0648\u0641\u0627\u062a\u061f \u0644\u0627 \u064a\u0645\u0643\u0646 \u0627\u0644\u062a\u0631\u0627\u062c\u0639 \u0639\u0646 \u0627\u0644\u062d\u0630\u0641.", async function () {
+        const result = await apiCall("deleteArchived", { archiveRow: item.row });
+        if (!result.success) {
+          showToast(result.ar || "\u062a\u0639\u0630\u0631 \u0627\u0644\u062d\u0630\u0641", true);
+          return;
+        }
+        renderArchiveList();
+        showToast("\u062a\u0645 \u0627\u0644\u062d\u0630\u0641 \u0646\u0647\u0627\u0626\u064a\u0627\u064b \u0645\u0646 \u0627\u0644\u0645\u062d\u0630\u0648\u0641\u0627\u062a");
+      }, "\u062d\u0630\u0641 \u0646\u0647\u0627\u0626\u064a");
     });
     box.appendChild(rowEl);
   });
 }
-
 function askReplace() {
   const sheet = document.getElementById("replaceSheetSelect").value;
   const source = document.getElementById("replaceSourceSelect").value;

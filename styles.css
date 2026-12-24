@@ -1639,6 +1639,9 @@ body { background: var(--bg); color: var(--text-primary); }
   white-space: nowrap;
 }
 .app-back-button:hover { background: rgba(255,255,255,.22); }
+.archive-search { margin-bottom: 12px; }
+.archive-duplicate { color: var(--warning, #a85d00); font-size: 12px; font-weight: 800; }
+.archive-delete-btn { border-color: var(--danger, #b42318); color: var(--danger, #b42318); }
 @media (max-width: 768px) {
   .header-content { position: relative; }
   .app-back-button {

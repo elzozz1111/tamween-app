@@ -12,7 +12,7 @@ const SPREADSHEET_ID = "1eaXy15S8b6SKrJFK1n06mXsMj0W49CSHq_o_jUi9nIE";
 const GOOGLE_CLIENT_ID = "1067892431392-r2099fod05og58850uao5s6397l3qd2f.apps.googleusercontent.com";
 const SYSTEM_SHEETS = ["المستخدمين", "السجل", "الإعدادات", "المحذوفات"];
 const OWNER_ACTIONS = ["getDashboard","editName","archiveName","restoreName","getArchived",
-  "replaceSheet","getSheetUrl","listUsers","setRole","setStatus","deleteUser",
+  "replaceSheet","getSheetUrl","listUsers","setRole","setStatus","deleteUser","deleteArchived",
   "preAuthorizeOwner","changeShopCode","getLog"];
 
 function getSS() {
@@ -50,6 +50,7 @@ function doPost(e) {
       case "undoCard":      return sendJson(undoCard(payload.sheet, payload.row, payload.month, auth));
       case "getSheetsList": return sendJson(getSheetsList());
       case "getArchived":   return sendJson(getArchived());
+      case "deleteArchived":return sendJson(deleteArchived(payload.archiveRow, auth));
       case "addName":       return sendJson(addName(payload.sheet, payload.name, payload.confirm, auth));
       case "editName":      return sendJson(editName(payload.sheet, payload.row, payload.name, payload.notes, payload.cardMembers, payload.cardPassword, payload.confirm, auth));
       case "archiveName":   return sendJson(archiveName(payload.sheet, payload.row, auth));
@@ -567,6 +568,26 @@ function restoreName(archiveRow, auth) {
     SpreadsheetApp.flush();
     logAction(auth.email, "restore", data.name, sheet.getName(), "", "", target, auth.device);
     return { success: true, row: target };
+  } catch (e) {
+    return { success: false, error: "SERVER_ERROR", ar: e.toString() };
+  } finally { lock.releaseLock(); }
+}
+
+function deleteArchived(archiveRow, auth) {
+  const archive = getSS().getSheetByName("المحذوفات");
+  archiveRow = Number(archiveRow);
+  if (!archive || !Number.isInteger(archiveRow) || archiveRow < 2) return { success: false, error: "BAD_INPUT", ar: "سجل المحذوفات غير موجود." };
+  const lock = LockService.getScriptLock();
+  try {
+    lock.waitLock(15000);
+    if (archiveRow > archive.getLastRow()) return { success: false, error: "BAD_INPUT", ar: "سجل المحذوفات غير موجود." };
+    const data = archive.getRange(archiveRow, 1, 1, 4).getValues()[0];
+    let name = "";
+    try { name = data[1] ? String(JSON.parse(String(data[1])).name || "") : ""; }
+    catch (e) { return { success: false, error: "BAD_ARCHIVE", ar: "بيانات الأرشفة تالفة." }; }
+    archive.deleteRow(archiveRow);
+    logAction(auth.email, "delete-archive", name, String(data[0] || ""), "", "", archiveRow, auth.device);
+    return { success: true };
   } catch (e) {
     return { success: false, error: "SERVER_ERROR", ar: e.toString() };
   } finally { lock.releaseLock(); }

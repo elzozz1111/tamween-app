@@ -135,7 +135,10 @@
                         </div>
                     </div>
                     <div id="tab-archive" class="tab-panel hidden">
-                        <div class="panel-card"><div id="archiveList" class="names-list"></div></div>
+                        <div class="panel-card">
+                            <input id="archiveSearchInput" class="field archive-search" type="search" placeholder="ابحث في المحذوفات بالاسم..." autocomplete="off" aria-label="ابحث في المحذوفات بالاسم">
+                            <div id="archiveList" class="names-list"></div>
+                        </div>
                     </div>
                     <div id="tab-replace" class="tab-panel hidden">
                         <div class="panel-card">
@@ -558,7 +561,7 @@
             <label for="namesEditNotes">ملاحظات</label>
             <textarea id="namesEditNotes" class="field names-notes-field" rows="3"></textarea>
             <label for="namesEditCardMembers">عدد أفراد البطاقة</label>
-            <input id="namesEditCardMembers" class="field" type="number" min="1" step="1" required>
+            <input id="namesEditCardMembers" class="field" type="number" min="1" step="1" inputmode="numeric">
             <label for="namesEditCardPassword">كلمة سر البطاقة</label>
             <div class="password-edit-row">
                 <input id="namesEditCardPassword" class="field" type="password" autocomplete="new-password">
@@ -567,7 +570,7 @@
             <label for="namesEditSheet">الشيت</label>
             <input id="namesEditSheet" class="field" type="text" readonly>
             <div class="modal-actions">
-                <button class="btn btn-primary" type="submit">حفظ</button>
+                <button class="btn btn-primary" type="submit">حفظ (Enter)</button>
                 <button id="namesEditCancel" class="btn btn-outline" type="button">إلغاء</button>
             </div>
         </form>
@@ -641,7 +644,7 @@
     <script src="ui.js?v=3"></script>
     <script>initAuth();</script>
     <script src="cashier.js"></script>
-    <script src="names.js"></script>
+    <script src="names.js?v=2"></script>
     <script src="dashboard.js?v=2"></script>
     <script src="year-archive-page.js"></script>
     <script src="users.js"></script>
