@@ -3,6 +3,7 @@ let allNames = [];
 let isLoading = false;
 let authReady = false;
 let currentScreen = "home";
+let screenHistory = [];
 let mobileBackReady = false;
 let namesLoadPromise = null;
 
@@ -46,6 +47,7 @@ document.addEventListener("DOMContentLoaded", function () {
   setupMobileHomeDashboard();
   setupMobileDashboardDetails();
   document.getElementById("logoutBtn").addEventListener("click", logout);
+  document.getElementById("appBackButton").addEventListener("click", goBackInApp);
   document.getElementById("shopCodeSubmit").addEventListener("click", submitShopCode);
   searchInput.addEventListener("input", handleSearch);
   refreshBtn.addEventListener("click", function () { refreshAll(false); });
@@ -154,7 +156,7 @@ function setupMobileDrawer() {
   backdrop.addEventListener("click", closeMobileDrawer);
   titleButton.addEventListener("click", function () {
     closeMobileDrawer();
-    switchScreen("home");
+    switchScreen("home", { resetHistory: true });
   });
   document.getElementById("mobileDrawerNav").addEventListener("click", function (event) {
     const button = event.target.closest("[data-screen]");
@@ -209,10 +211,10 @@ function closeMobileDrawer() {
 function setupMobileDashboardDetails() {
   if (!window.matchMedia("(max-width: 768px)").matches) return;
   document.getElementById("mobilePunchedBack").addEventListener("click", function () {
-    switchScreen("dash");
+    goBackInApp();
   });
   document.getElementById("mobileRemainingBack").addEventListener("click", function () {
-    switchScreen("dash");
+    goBackInApp();
   });
   document.getElementById("mobileRemainingSheet").addEventListener("change", renderMobileRemainingNames);
   document.getElementById("dashCards").addEventListener("click", function (event) {
@@ -533,7 +535,12 @@ function markActiveNav() {
   if (typeof renderMobileDrawer === "function") renderMobileDrawer();
 }
 
-function switchScreen(id) {
+function switchScreen(id, options) {
+  options = options || {};
+  if (id !== currentScreen) {
+    if (options.resetHistory) screenHistory = [];
+    else if (!options.fromBack) screenHistory.push(currentScreen);
+  }
   if (id !== "shop" && !document.getElementById("cashierView").classList.contains("hidden")) {
     document.getElementById("cashierView").classList.add("hidden");
     document.getElementById("shopModuleList").classList.remove("hidden");
@@ -541,6 +548,7 @@ function switchScreen(id) {
     document.querySelector(".app-main").classList.remove("cashier-active");
   }
   currentScreen = id;
+  updateAppBackButton();
   ["home", "names", "dash", "mobile-punched", "mobile-remaining", "archive", "remain", "shop", "users", "log"].forEach(function (s) {
     document.getElementById("screen-" + s).classList.toggle("hidden", s !== id);
   });
@@ -553,12 +561,74 @@ function switchScreen(id) {
   if (id === "log" && typeof logScreenOpened === "function") logScreenOpened();
 }
 
+
+function updateAppBackButton() {
+  const button = document.getElementById("appBackButton");
+  if (!button) return;
+  button.classList.toggle("hidden", currentScreen === "home" && screenHistory.length === 0);
+}
+
+function goBackInApp() {
+  if (document.body.classList.contains("drawer-open")) {
+    closeMobileDrawer();
+    return;
+  }
+  if (document.body.classList.contains("sidebar-open")) {
+    document.body.classList.remove("sidebar-open");
+    const sideNav = document.getElementById("sideNav");
+    const sidebarToggle = document.getElementById("sidebarToggleButton");
+    if (sideNav) sideNav.setAttribute("aria-hidden", "true");
+    if (sidebarToggle) sidebarToggle.setAttribute("aria-expanded", "false");
+    return;
+  }
+
+  const cashierAction = document.getElementById("cashierActionModal");
+  if (cashierAction && !cashierAction.classList.contains("hidden")) {
+    document.getElementById("cashierActionCancel").click();
+    return;
+  }
+  const modal = document.getElementById("modalOverlay");
+  if (modal && !modal.classList.contains("hidden")) {
+    document.getElementById("modalCancel").click();
+    return;
+  }
+  const editModal = document.getElementById("namesEditModal");
+  if (editModal && !editModal.classList.contains("hidden")) {
+    closeNamesEdit();
+    return;
+  }
+  const moveModal = document.getElementById("namesMoveModal");
+  if (moveModal && !moveModal.classList.contains("hidden")) {
+    closeNamesMove();
+    return;
+  }
+
+  const nestedBackButtons = [
+    ["cashierView", "cashierBack"],
+    ["shopPlaceholder", "shopPlaceholderBack"],
+    ["shopManagementView", "shopManagementBack"],
+    ["shopMobileSummaryView", "shopMobileSummaryBack"]
+  ];
+  for (let i = 0; i < nestedBackButtons.length; i++) {
+    const view = document.getElementById(nestedBackButtons[i][0]);
+    if (view && !view.classList.contains("hidden")) {
+      document.getElementById(nestedBackButtons[i][1]).click();
+      return;
+    }
+  }
+
+  const previous = screenHistory.pop();
+  const target = previous || "home";
+  switchScreen(target, { fromBack: true });
+}
+
 function applyRoleVisibility() {
   const isOwner = session.role === "owner";
   document.querySelectorAll(".owner-only").forEach(function (el) {
     el.classList.toggle("hidden", !isOwner);
   });
   renderNav();
+  updateAppBackButton();
 }
 
 function openShopProductManagement() {
@@ -676,28 +746,8 @@ function setupMobileBackNavigation() {
   mobileBackReady = true;
   history.pushState({ tamweenApp: true }, "", location.href);
   window.addEventListener("popstate", function () {
-    if (document.body.classList.contains("drawer-open")) {
-      closeMobileDrawer();
-      history.pushState({ tamweenApp: true }, "", location.href);
-      return;
-    }
-    if (document.body.classList.contains("sidebar-open")) {
-      document.body.classList.remove("sidebar-open");
-      const sideNav = document.getElementById("sideNav");
-      const sidebarToggle = document.getElementById("sidebarToggleButton");
-      if (sideNav) sideNav.setAttribute("aria-hidden", "true");
-      if (sidebarToggle) sidebarToggle.setAttribute("aria-expanded", "false");
-      history.pushState({ tamweenApp: true }, "", location.href);
-      return;
-    }
-    if (currentScreen !== "home") {
-      ["modalOverlay", "namesEditModal", "namesMoveModal"].forEach(function (id) {
-        const modal = document.getElementById(id);
-        if (modal) modal.classList.add("hidden");
-      });
-      if (typeof closeNamesEdit === "function") closeNamesEdit();
-      if (typeof closeNamesMove === "function") closeNamesMove();
-      switchScreen("home");
+    if (currentScreen !== "home" || screenHistory.length) {
+      goBackInApp();
       history.pushState({ tamweenApp: true }, "", location.href);
     }
   });

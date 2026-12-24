@@ -1621,3 +1621,34 @@ body { background: var(--bg); color: var(--text-primary); }
     line-height: 1.25;
   }
 }
+
+
+.app-back-button {
+  min-height: 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 0 12px;
+  border: 1px solid rgba(255,255,255,.28);
+  border-radius: 12px;
+  background: rgba(255,255,255,.14);
+  color: #FFFFFF;
+  font: 800 13px 'Cairo', sans-serif;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.app-back-button:hover { background: rgba(255,255,255,.22); }
+@media (max-width: 768px) {
+  .header-content { position: relative; }
+  .app-back-button {
+    position: absolute;
+    z-index: 2;
+    top: 3px;
+    left: 5px;
+    min-height: 34px;
+    padding: 0 9px;
+    border-radius: 10px;
+    font-size: 11px;
+  }
+}
