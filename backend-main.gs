@@ -487,23 +487,27 @@ function editName(sheetName, row, rawName, notes, cardMembers, cardPassword, con
   if (!sheet || !isNameSheet(sheet)) return { success: false, error: "BAD_SHEET", ar: "الشيت غير موجود." };
   row = Number(row);
   if (!row || row < 3) return { success: false, error: "BAD_INPUT", ar: "رقم الصف غير صحيح." };
-  const dupes = findDuplicates_(ss, v.name, sheetName, row);
-  if (dupes.length && !confirmFlag) {
-    return { success: false, error: "DUPLICATE_WARNING", ar: "الاسم موجود بالفعل في مكان آخر.", duplicates: dupes };
+  const oldName = String(sheet.getRange(row, 2).getValue() || "").trim();
+  if (oldName !== v.name) {
+    const dupes = findDuplicates_(ss, v.name, sheetName, row);
+    if (dupes.length && !confirmFlag) {
+      return { success: false, error: "DUPLICATE_WARNING", ar: "الاسم موجود بالفعل في مكان آخر.", duplicates: dupes };
+    }
   }
   const lock = LockService.getScriptLock();
   try {
     lock.waitLock(15000);
-    const old = sheet.getRange(row, 2).getValue().toString();
     sheet.getRange(row, 2).setValue(v.name);
-    sheet.getRange(row, 15).setValue(notes ? String(notes).trim() : "");
-    sheet.getRange(row, 16).setValue(cardMembers ? String(cardMembers).trim() : "");
-    sheet.getRange(row, 17).setValue(cardPassword ? String(cardPassword) : "");
+    sheet.getRange(row, 15, 1, 3).setValues([[
+      notes ? String(notes).trim() : "",
+      cardMembers ? String(cardMembers).trim() : "",
+      cardPassword ? String(cardPassword) : ""
+    ]]);
     if (!sheet.getRange(2, 15).getValue()) sheet.getRange(2, 15).setValue("ملاحظات");
     if (!sheet.getRange(2, 16).getValue()) sheet.getRange(2, 16).setValue("عدد الأفراد");
     if (!sheet.getRange(2, 17).getValue()) sheet.getRange(2, 17).setValue("كلمة السر");
     SpreadsheetApp.flush();
-    logAction(auth.email, "edit", old + " ← " + v.name, sheetName, "", "", row, auth.device);
+    logAction(auth.email, "edit", oldName + " ← " + v.name, sheetName, "", "", row, auth.device);
     return { success: true };
   } catch (e) {
     return { success: false, error: "SERVER_ERROR", ar: e.toString() };

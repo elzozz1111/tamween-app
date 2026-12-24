@@ -7,6 +7,7 @@ let movingNameItem = null;
 let namesRenderLimit = 100;
 let namesSearchTimer = 0;
 let archivedNameItems = [];
+let isNameEditSaving = false;
 
 function namesInit() {
   if (namesInitDone) return;
@@ -53,7 +54,7 @@ function namesInit() {
   document.getElementById("namesEditForm").addEventListener("keydown", function (event) {
     if (event.key !== "Enter") return;
     event.preventDefault();
-    if (!event.repeat) this.requestSubmit();
+    if (!event.repeat) saveEditedName({ preventDefault: function () {} });
   });
   document.getElementById("archiveSearchInput").addEventListener("input", renderArchivedNameItems);
   document.getElementById("namesEditCancel").addEventListener("click", closeNamesEdit);
@@ -229,7 +230,9 @@ function startEdit(item) {
   document.getElementById("namesEditPasswordToggle").setAttribute("aria-label", "إظهار كلمة السر");
   document.getElementById("namesEditSheet").value = item.sheet || "";
   document.getElementById("namesEditModal").classList.remove("hidden");
-  document.getElementById("namesEditName").focus();
+  const passwordInput = document.getElementById("namesEditCardPassword");
+  passwordInput.focus();
+  passwordInput.select();
 }
 
 function toggleNamesEditPassword() {
@@ -249,7 +252,7 @@ function closeNamesEdit() {
 
 async function saveEditedName(event) {
   event.preventDefault();
-  if (!editingNameItem) return;
+  if (!editingNameItem || isNameEditSaving) return;
   const item = editingNameItem;
   const name = document.getElementById("namesEditName").value.trim();
   const notes = document.getElementById("namesEditNotes").value.trim();
@@ -267,6 +270,10 @@ async function saveEditedName(event) {
 }
 
 async function submitNameEdit(item, name, notes, cardMembers, cardPassword, confirm) {
+  if (isNameEditSaving) return;
+  isNameEditSaving = true;
+  document.getElementById("namesEditModal").classList.add("hidden");
+  showToast("جاري حفظ التعديل...");
   const res = await apiCall("editName", {
     sheet: item.sheet,
     row: item.row,
@@ -276,21 +283,23 @@ async function submitNameEdit(item, name, notes, cardMembers, cardPassword, conf
     cardPassword: cardPassword,
     confirm: confirm
   });
+  isNameEditSaving = false;
   if (res.success) {
-    closeNamesEdit();
-    if (await loadNames(true)) {
-      renderNamesList();
-      showToast("تم تعديل الاسم والبيانات");
-    }
-    else showToast("تم التعديل، لكن تعذر تحديث القائمة.", true);
+    Object.assign(item, { name: name, notes: notes, cardMembers: cardMembers, cardPassword: cardPassword });
+    editingNameItem = null;
+    renderNamesList();
+    showToast("تم تعديل الاسم والبيانات");
+    loadNames(true).then(function (loaded) { if (loaded) renderNamesList(); });
     return;
   }
   if (res.error === "DUPLICATE_WARNING" && !confirm) {
+    document.getElementById("namesEditModal").classList.remove("hidden");
     confirmDialog("الاسم موجود بالفعل. هل تريد المتابعة؟", function () {
       submitNameEdit(item, name, notes, cardMembers, cardPassword, true);
     });
     return;
   }
+  document.getElementById("namesEditModal").classList.remove("hidden");
   showToast(res.ar || "فشل التعديل", true);
 }
 
