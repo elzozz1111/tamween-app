@@ -8,6 +8,7 @@ async function apiCall(action, payload) {
   const body = JSON.stringify(Object.assign({
     action: action,
     idToken: session.token || null,
+    sessionToken: session.appToken || null,
     device: (navigator.userAgent || "Web").slice(0, 60)
   }, payload));
   try {
@@ -24,10 +25,15 @@ async function apiCall(action, payload) {
       res.error = "DUPLICATE_WARNING";
       res.ar = res.ar || "الاسم موجود بالفعل في الشيت الوجهة.";
     }
-    if (!res.success && ["INVALID_TOKEN", "NOT_REGISTERED", "DISABLED"].indexOf(res.error) !== -1) {
+    if (!res.success && ["INVALID_TOKEN", "SESSION_EXPIRED", "NOT_REGISTERED", "DISABLED"].indexOf(res.error) !== -1) {
       session.token = null;
+      session.expiry = 0;
+      session.appToken = null;
+      session.sessionExpiry = 0;
+      saveSession();
       showLogin(res.ar);
-      renderGoogleButton();
+      if (typeof prepareExplicitGoogleLogin === "function") prepareExplicitGoogleLogin();
+      else renderGoogleButton();
     }
     return res;
   } catch (err) {

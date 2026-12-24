@@ -7,6 +7,8 @@ const INACTIVITY_LIMIT = 30 * 24 * 60 * 60 * 1000; // 30 يوم
 let session = { token: null, expiry: 0, role: null, name: null, email: null };
 let keeperStarted = false;
 let promptTried = false;
+let googleIdentityInitialized = false;
+const SIGNED_OUT_KEY = "tamween_signed_out";
 
 function loadGisScript() {
   return new Promise(function (resolve, reject) {
@@ -43,13 +45,20 @@ async function initAuth() {
   const saved = localStorage.getItem(SESSION_KEY);
   if (saved) {
     try { session = JSON.parse(saved); } catch (e) { session = { token: null }; }
+    const appExpiry = Number(session.sessionExpiry) || tokenExpiry(session.appToken || "");
+    if (session.appToken && appExpiry > Date.now() + 60 * 1000) {
+      session.sessionExpiry = appExpiry;
+      onAuthSuccess({ role: session.role, name: session.name, email: session.email,
+        sessionToken: session.appToken, sessionExpiry: appExpiry });
+      return;
+    }
     if (session.token && session.expiry > Date.now() + 60 * 1000) {
-      // Restore the app immediately; the first data request validates this saved token.
-      onAuthSuccess({ role: session.role, name: session.name, email: session.email });
+      // Migrate an existing Google-token session to the long-lived app session.
+      finishLogin({});
       loadGisScript().then(initializeGoogleIdentity).catch(function () {});
       return;
     }
-    session = { token: null };
+    session = { token: null, expiry: 0, appToken: null, sessionExpiry: 0, role: null, name: null, email: null };
   }
   showLogin();
   loadGisScript().then(initializeGoogleIdentity).catch(function () {
@@ -59,20 +68,38 @@ async function initAuth() {
     }, 3000);
   });
 }
-
 function initializeGoogleIdentity() {
-  google.accounts.id.initialize({
-    client_id: GOOGLE_CLIENT_ID,
-    callback: onGoogleCredential,
-    auto_select: true,
-    cancel_on_tap_outside: false
-  });
+  if (!googleIdentityInitialized) {
+    google.accounts.id.initialize({
+      client_id: GOOGLE_CLIENT_ID,
+      callback: onGoogleCredential,
+      auto_select: localStorage.getItem(SIGNED_OUT_KEY) !== "1",
+      cancel_on_tap_outside: false
+    });
+    googleIdentityInitialized = true;
+  }
   if (session.token && session.expiry > Date.now()) {
     startSessionKeeper();
     return;
   }
   renderGoogleButton();
-  trySilentRefresh();
+  if (localStorage.getItem(SIGNED_OUT_KEY) !== "1") trySilentRefresh();
+}
+
+function prepareExplicitGoogleLogin() {
+  showLogin();
+  loadGisScript().then(function () {
+    if (!googleIdentityInitialized) {
+      google.accounts.id.initialize({
+        client_id: GOOGLE_CLIENT_ID,
+        callback: onGoogleCredential,
+        auto_select: false,
+        cancel_on_tap_outside: false
+      });
+      googleIdentityInitialized = true;
+    }
+    renderGoogleButton();
+  }).catch(function () {});
 }
 
 function trySilentRefresh() {
@@ -108,6 +135,9 @@ function renderGoogleButton() {
 function onGoogleCredential(resp) {
   if (!resp || !resp.credential) return;
   promptTried = false;
+  localStorage.removeItem(SIGNED_OUT_KEY);
+  session.appToken = null;
+  session.sessionExpiry = 0;
   session.token = resp.credential;
   session.expiry = tokenExpiry(resp.credential);
   saveSession(); touchActivity();
@@ -136,13 +166,8 @@ function submitShopCode() {
 function startSessionKeeper() {
   if (keeperStarted) return;
   keeperStarted = true;
-  setInterval(function () {
-    touchActivity();
-    if (!session.token) return;
-    if (session.expiry - Date.now() < 10 * 60 * 1000) {
-      try { google.accounts.id.prompt(); } catch (e) { }
-    }
-  }, 60 * 1000);
+  // Do not reopen Google One Tap every minute as the ID token approaches expiry.
+  setInterval(touchActivity, 60 * 1000);
 }
 
 function showLogin(msg) {
@@ -161,7 +186,13 @@ function showShopCodeBox() {
   showLoginError("أول دخول لهذا البريد: اكتب كود المحل لإتمام التسجيل.");
 }
 function onAuthSuccess(res) {
-  session.role = res.role; session.name = res.name || ""; session.email = res.email || "";
+  session.role = res.role || session.role;
+  session.name = res.name || session.name || "";
+  session.email = res.email || session.email || "";
+  if (res.sessionToken) {
+    session.appToken = res.sessionToken;
+    session.sessionExpiry = Number(res.sessionExpiry) || tokenExpiry(res.sessionToken);
+  }
   saveSession(); touchActivity();
   document.getElementById("loginScreen").classList.add("hidden");
   document.getElementById("appShell").classList.remove("hidden");
@@ -170,6 +201,7 @@ function onAuthSuccess(res) {
   onAuthReady();
 }
 function logout() {
+  localStorage.setItem(SIGNED_OUT_KEY, "1");
   localStorage.removeItem(SESSION_KEY);
   session = { token: null, expiry: 0, role: null, name: null, email: null };
   promptTried = false;
@@ -179,7 +211,8 @@ function logout() {
 }
 
 window.addEventListener("online", function() {
-  if (session.token && session.expiry > Date.now()) {
+  if ((session.appToken && session.sessionExpiry > Date.now()) ||
+      (session.token && session.expiry > Date.now())) {
     if (typeof loadNames === "function") loadNames();
   } else if (session.token) {
     trySilentRefresh();
