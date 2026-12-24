@@ -147,7 +147,15 @@ function onGoogleCredential(resp) {
 async function finishLogin(extra) {
   const payload = Object.assign({ idToken: session.token }, extra);
   const res = await apiCall("login", payload);
-  if (res.success) { onAuthSuccess(res); startSessionKeeper(); return; }
+  if (res.success) {
+    if (!res.sessionToken) {
+      showLoginError("\u062a\u0645 \u062a\u0633\u062c\u064a\u0644 \u0627\u0644\u062f\u062e\u0648\u0644\u060c \u0644\u0643\u0646 \u0627\u0644\u062e\u0627\u062f\u0645 \u0644\u0645 \u064a\u0646\u0634\u0626 \u062c\u0644\u0633\u0629 \u062f\u0627\u0626\u0645\u0629. \u0627\u0646\u0634\u0631 \u0645\u0644\u0641 Apps Script \u0627\u0644\u0623\u062d\u062f\u062b.");
+      return;
+    }
+    onAuthSuccess(res);
+    startSessionKeeper();
+    return;
+  }
   if (res.error === "SHOP_CODE_REQUIRED") { showShopCodeBox(); return; }
   if (res.error === "INVALID_TOKEN") {
     session.token = null;

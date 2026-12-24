@@ -142,10 +142,14 @@ function verifyAppSession_(token) {
   const expected = signSessionPart_(parts[0], appSessionSecret_());
   if (!constantTimeEqual_(parts[1], expected)) return null;
   try {
-    const claims = JSON.parse(Utilities.newBlob(Utilities.base64DecodeWebSafe(parts[0])).getDataAsString());
+    let encodedPayload = parts[0];
+    while (encodedPayload.length % 4) encodedPayload += "=";
+    const payloadBytes = Utilities.base64DecodeWebSafe(encodedPayload);
+    const claims = JSON.parse(Utilities.newBlob(payloadBytes).getDataAsString("UTF-8"));
     const now = Math.floor(Date.now() / 1000);
-    if (claims.version !== 1 || !claims.email || !Number.isFinite(claims.expiresAt) ||
-        claims.expiresAt <= now || claims.issuedAt > now + 300) return null;
+    if (claims.version !== 1 || !claims.email || !Number.isFinite(claims.issuedAt) ||
+        !Number.isFinite(claims.expiresAt) || claims.expiresAt <= now ||
+        claims.issuedAt > now + 300) return null;
     return { email: String(claims.email).toLowerCase(), name: "" };
   } catch (error) {
     return null;
