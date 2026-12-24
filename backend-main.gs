@@ -188,18 +188,17 @@ function getSetting_(settingsSheet, key) {
 
 function authenticate_(payload, requireOwner) {
   const ident = verifyAppSession_(payload.sessionToken) || verifyIdToken_(payload.idToken);
-  if (!ident) return { error: "INVALID_TOKEN", ar: "????? ??????. ???? ?????? ??? ????." };
-  const users = getSS().getSheetByName("??????????");
-  if (!users) return { error: "NOT_REGISTERED", ar: "??? ?????????? ??? ?????." };
+  if (!ident) return { error: "INVALID_TOKEN", ar: "\u0627\u0646\u062a\u0647\u062a \u0627\u0644\u062c\u0644\u0633\u0629. \u0633\u062c\u0651\u0644 \u0627\u0644\u062f\u062e\u0648\u0644 \u0645\u0631\u0629 \u0623\u062e\u0631\u0649." };
+  const users = getSS().getSheetByName("\u0627\u0644\u0645\u0633\u062a\u062e\u062f\u0645\u064a\u0646");
+  if (!users) return { error: "NOT_REGISTERED", ar: "\u0633\u062c\u0644 \u0627\u0644\u0645\u0633\u062a\u062e\u062f\u0645\u064a\u0646 \u063a\u064a\u0631 \u0645\u0648\u062c\u0648\u062f." };
   const rec = findUserRow_(users, ident.email);
-  if (!rec) return { error: "NOT_REGISTERED", ar: "??? ?????? ??? ????." };
+  if (!rec) return { error: "NOT_REGISTERED", ar: "\u0647\u0630\u0627 \u0627\u0644\u0628\u0631\u064a\u062f \u063a\u064a\u0631 \u0645\u0633\u062c\u0644." };
   const role = String(rec.data[2]);
   const status = String(rec.data[3]);
-  if (status === "disabled") return { error: "DISABLED", ar: "??? ?????? ?????. ???? ???? ?????." };
-  if (requireOwner && role !== "owner") return { error: "FORBIDDEN", ar: "??? ??????? ????? ????? ????? ???." };
+  if (status === "disabled") return { error: "DISABLED", ar: "\u0647\u0630\u0627 \u0627\u0644\u062d\u0633\u0627\u0628 \u0645\u0648\u0642\u0648\u0641. \u0631\u0627\u062c\u0639 \u0635\u0627\u062d\u0628 \u0627\u0644\u0645\u062d\u0644." };
+  if (requireOwner && role !== "owner") return { error: "FORBIDDEN", ar: "\u0647\u0630\u0647 \u0627\u0644\u0639\u0645\u0644\u064a\u0629 \u0645\u062a\u0627\u062d\u0629 \u0644\u0635\u0627\u062d\u0628 \u0627\u0644\u0645\u062d\u0644 \u0641\u0642\u0637." };
   return { email: ident.email, name: String(rec.data[1] || ident.name || ""), role: role, device: String(payload.device || "Web") };
 }
-
 function login(payload) {
   const ident = verifyIdToken_(payload.idToken);
   if (!ident) return { success: false, error: "INVALID_TOKEN", ar: "تعذر التحقق من حساب جوجل." };
