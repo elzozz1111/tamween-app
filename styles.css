@@ -1489,3 +1489,63 @@ body select option {
       margin-top: 12px;
     }
   }
+
+/* Refined color palette: calm emerald, soft neutral surfaces, clearer text. */
+:root {
+  --primary: #0B6B50;
+  --primary-dark: #084B39;
+  --primary-mid: #16815F;
+  --primary-light: #E3F3EA;
+  --primary-soft: #F0F7F3;
+  --bg: #F4F7F5;
+  --surface: #FFFFFF;
+  --border: #E2EAE5;
+  --text-primary: #17251E;
+  --text-secondary: #66766D;
+  --text-tertiary: #929E96;
+  --success: #18845F;
+  --shadow-btn: 0 7px 18px rgba(11,107,80,.22);
+}
+[data-theme="dark"] {
+  --bg: #111815;
+  --surface: #1B2420;
+  --border: #34423A;
+  --text-primary: #F2F7F4;
+  --text-secondary: #B0BDB5;
+  --text-tertiary: #8B9A91;
+  --primary: #45B889;
+  --primary-dark: #22845C;
+  --primary-mid: #34A879;
+  --primary-light: #203C30;
+  --primary-soft: #192A22;
+  --shadow-btn: 0 7px 18px rgba(0,0,0,.28);
+}
+body { background: var(--bg); color: var(--text-primary); }
+.app-header {
+  background: linear-gradient(115deg, #084B39 0%, #0B6B50 65%, #13815D 100%);
+  box-shadow: 0 5px 20px rgba(8,75,57,.16);
+}
+.panel-card, .card, .metric, .name-row, .bar-row, .list-plain .li,
+.search-box, .empty-state, .table-wrap, .login-card {
+  border-color: var(--border);
+}
+.search-box:focus-within { box-shadow: 0 0 0 4px rgba(11,107,80,.11), var(--shadow-ios); }
+.search-box svg { color: var(--primary); }
+.search-box input { color: var(--text-primary); }
+.search-box input::placeholder { color: var(--text-tertiary); }
+.btn-primary { background: linear-gradient(135deg, #0B6B50, #16815F); }
+.btn-outline { border-color: #B8D9C7; color: var(--primary); }
+.btn-outline:hover { background: var(--primary-light); }
+.nav-item.active { color: var(--primary); border-color: #D9E8DF; }
+.bottom-nav { border-top-color: var(--border); }
+.panel-title { color: var(--text-primary); }
+.field { border-color: var(--border); }
+[data-theme="dark"] .app-header { background: linear-gradient(115deg, #123A2B, #14563D 70%, #1B684A); }
+[data-theme="dark"] .search-box,
+[data-theme="dark"] .panel-card,
+[data-theme="dark"] .metric,
+[data-theme="dark"] .name-row,
+[data-theme="dark"] .bar-row,
+[data-theme="dark"] .list-plain .li,
+[data-theme="dark"] .empty-state,
+[data-theme="dark"] .table-wrap { background: var(--surface); border-color: var(--border); }

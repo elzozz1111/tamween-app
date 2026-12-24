@@ -162,3 +162,39 @@ body.toggle-app-sidebar #sideNav .nav-item:nth-child(8) svg,
 body.toggle-app-sidebar #sideNav .nav-item:nth-child(8) img,
 body.toggle-app-sidebar #sideNav .nav-item:nth-child(8) i,
 body.toggle-app-sidebar #sideNav .nav-item:nth-child(8) .icon{background:linear-gradient(135deg,#8ca4b8,#526b80) !important}
+/* Palette refinement for the slide-out navigation. */
+body.toggle-app-sidebar #sideNav,
+body.toggle-app-sidebar .side-nav {
+  background: linear-gradient(180deg, #084B39 0%, #0B6B50 62%, #117957 100%) !important;
+}
+body.toggle-app-sidebar #sideNav .nav-item,
+body.toggle-app-sidebar .side-nav .nav-item { color: #E3F3EA !important; }
+body.toggle-app-sidebar #sideNav .nav-item:hover { background: rgba(255,255,255,.10) !important; }
+body.toggle-app-sidebar #sideNav .nav-item.active {
+  background: #DDF2E6 !important;
+  color: #084B39 !important;
+}
+body.toggle-app-sidebar #sideNav .nav-item svg,
+body.toggle-app-sidebar #sideNav .nav-item img,
+body.toggle-app-sidebar #sideNav .nav-item i,
+body.toggle-app-sidebar #sideNav .nav-item .icon {
+  background: rgba(255,255,255,.14) !important;
+  color: #F3FFF8 !important;
+  fill: #F3FFF8 !important;
+  stroke: #F3FFF8 !important;
+}
+body.toggle-app-sidebar #sideNav .nav-item.active svg,
+body.toggle-app-sidebar #sideNav .nav-item.active img,
+body.toggle-app-sidebar #sideNav .nav-item.active i,
+body.toggle-app-sidebar #sideNav .nav-item.active .icon {
+  background: #0B6B50 !important;
+  color: #FFFFFF !important;
+  fill: #FFFFFF !important;
+  stroke: #FFFFFF !important;
+}
+html[data-theme="light"] body.toggle-app-sidebar,
+body.light.toggle-app-sidebar,
+html.light body.toggle-app-sidebar,
+html[data-theme="light"] body.toggle-app-sidebar .app-main,
+body.light.toggle-app-sidebar .app-main,
+html.light body.toggle-app-sidebar .app-main { background: #F4F7F5 !important; }
