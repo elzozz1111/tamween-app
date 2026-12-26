@@ -498,6 +498,7 @@ function editName(sheetName, row, rawName, notes, cardMembers, cardPassword, con
   try {
     lock.waitLock(15000);
     sheet.getRange(row, 2).setValue(v.name);
+    sheet.getRange(row, 17).setNumberFormat("@");
     sheet.getRange(row, 15, 1, 3).setValues([[
       notes ? String(notes).trim() : "",
       cardMembers ? String(cardMembers).trim() : "",
@@ -567,7 +568,8 @@ function restoreName(archiveRow, auth) {
     }
     sheet.getRange(target, 15).setValue(data.notes || "");
     sheet.getRange(target, 16).setValue(data.cardMembers || "");
-    sheet.getRange(target, 17).setValue(data.cardPassword || "");
+    sheet.getRange(target, 17).setNumberFormat("@");
+    sheet.getRange(target, 17).setValue(String(data.cardPassword || ""));
     arc.deleteRow(archiveRow);
     SpreadsheetApp.flush();
     logAction(auth.email, "restore", data.name, sheet.getName(), "", "", target, auth.device);
